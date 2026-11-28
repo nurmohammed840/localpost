@@ -10,10 +10,10 @@ import 'package:localpost/os/android_file_picker.dart';
 import 'package:localpost/src/rust/api/bridge.dart';
 import 'package:localpost/utils/format.dart';
 
-CreateState<ServerState> SERVER_STATE = CreateState(ServerLoading());
-CreateState<List<Connection>> CONNECTIONS = CreateState([]);
-CreateState<List<FileUpload>> UPLOADS = CreateState([]);
-CreateState<List<FileDownload>> DOWNLOADS = CreateState([]);
+final SERVER_STATE = CreateState<ServerState>(ServerLoading());
+final CONNECTIONS = CreateState<List<Connection>>([]);
+final UPLOADS = CreateState<List<FileUpload>>([]);
+final DOWNLOADS = CreateState<List<FileDownload>>([]);
 
 // dart format off
 sealed class UploadState {}
