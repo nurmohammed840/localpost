@@ -70,26 +70,19 @@ class ConnectionList extends StatelessWidget {
       child: ConnectionWidget(
         connection: list[index],
         info: list[index].systemInfo,
-        scheme: Theme.of(ctx).colorScheme,
       ),
     ),
   );
 }
 
 class ConnectionWidget extends StatelessWidget {
-  const new({
-    super.key,
-    required this.info,
-    required this.connection,
-    required this.scheme,
-  });
+  const new({super.key, required this.info, required this.connection});
 
   final SystemInfo info;
   final Connection connection;
-  final ColorScheme scheme;
 
   @override
-  Widget build(_) => Column(
+  Widget build(ctx) => Column(
     children: [
       ListTile(
         isThreeLine: true,
@@ -98,7 +91,7 @@ class ConnectionWidget extends StatelessWidget {
           tooltip: 'Disconnect',
           onPressed: connection.disconnect,
           icon: const Icon(Icons.link_off),
-          color: scheme.error,
+          color: Theme.of(ctx).colorScheme.error,
         ),
 
         title: Text(info.hostname),
