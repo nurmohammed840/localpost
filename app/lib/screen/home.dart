@@ -8,22 +8,22 @@ import 'package:localpost/widget/qrcode.dart';
 class HomeScreen extends StatelessWidget {
   const new({super.key});
 
-  static Listenable signal = .merge([serverState, connections]);
+  static Listenable signal = .merge([SERVER_STATE, CONNECTIONS]);
 
   @override
   Widget build(_) => Scaffold(
     appBar: appBar(title: const Text('Local Post')),
     body: signal.watch(
-      (_) => switch (serverState.value) {
+      (_) => switch (SERVER_STATE.value) {
         ServerLoading() => const Center(child: CircularProgressIndicator()),
         ServerClosed(:final message) => Padding(
           padding: const .all(24.0),
           child: Center(child: ServerClosedView(message: message)),
         ),
         final ServerAddr ip =>
-          connections.value.isEmpty
+          CONNECTIONS.value.isEmpty
               ? Center(child: QrCode(ip: ip))
-              : ConnectionList(list: connections.value),
+              : ConnectionList(list: CONNECTIONS.value),
       },
     ),
   );

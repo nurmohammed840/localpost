@@ -1,3 +1,5 @@
+// ignore_for_file: non_constant_identifier_names
+
 import 'package:flutter/material.dart';
 import 'package:localpost/core/signal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,15 +12,15 @@ class Settings extends StatelessWidget {
 
   static final store = SharedPreferencesAsync();
 
-  static final theme = CreateState(ThemeMode.dark);
-  static final quickReceive = CreateState(true);
+  static final THEME = CreateState(ThemeMode.dark);
+  static final AUTO_RECEIVE = CreateState(true);
 
   static Future load() async {
     final isDark = await store.getBool("Settings.isDark") ?? true;
-    final isQuickReceive = await store.getBool("Settings.quickReceive") ?? true;
+    final isAutoReceive = await store.getBool("Settings.autoReceive") ?? true;
 
-    theme.set(isDark == true ? .dark : .light);
-    quickReceive.set(isQuickReceive);
+    THEME.set(isDark == true ? .dark : .light);
+    AUTO_RECEIVE.set(isAutoReceive);
   }
 
   @override
@@ -26,30 +28,30 @@ class Settings extends StatelessWidget {
     appBar: AppBar(title: const Text("Settings")),
     body: ListView(
       children: [
-        theme.watch(
+        THEME.watch(
           (_) => SwitchListTile(
             secondary: const Icon(Icons.dark_mode),
             title: const Text("Dark Mode"),
             subtitle: const Text("Use dark theme"),
-            value: theme.value == .dark,
+            value: THEME.value == .dark,
             onChanged: (value) async {
-              theme.set(value ? .dark : .light);
+              THEME.set(value ? .dark : .light);
               return store.setBool("Settings.isDark", value);
             },
           ),
         ),
 
-        quickReceive.watch(
+        AUTO_RECEIVE.watch(
           (_) => SwitchListTile(
             secondary: const Icon(Icons.file_download_outlined),
-            title: const Text('Quick Receive'),
+            title: const Text('Auto Receive'),
             subtitle: const Text(
               'Automatically start downloading received files',
             ),
-            value: quickReceive.value,
+            value: AUTO_RECEIVE.value,
             onChanged: (value) async {
-              quickReceive.set(value);
-              return store.setBool("Settings.quickReceive", value);
+              AUTO_RECEIVE.set(value);
+              return store.setBool("Settings.autoReceive", value);
             },
           ),
         ),

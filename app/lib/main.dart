@@ -1,3 +1,5 @@
+// ignore_for_file: non_constant_identifier_names
+
 import 'package:flutter/material.dart';
 import 'package:localpost/api.dart';
 import 'package:localpost/core/signal.dart';
@@ -20,11 +22,11 @@ class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(_) => Settings.theme.watch(
+  Widget build(_) => Settings.THEME.watch(
     (_) => MaterialApp(
       scaffoldMessengerKey: scaffoldMessengerKey,
       debugShowCheckedModeBanner: false,
-      themeMode: Settings.theme.value,
+      themeMode: Settings.THEME.value,
       theme: .light(),
       darkTheme: darkTheme(),
       title: 'Local Post',
@@ -36,7 +38,7 @@ class MyApp extends StatelessWidget {
 class MainPage extends StatelessWidget {
   const MainPage({super.key});
 
-  static final screenIdx = CreateState(0);
+  static final SCREEN_IDX = CreateState(0);
 
   static const screens = [HomeScreen(), TransferScreen()];
   static const destinations = [
@@ -49,13 +51,13 @@ class MainPage extends StatelessWidget {
   ];
 
   @override
-  Widget build(_) => screenIdx.watch(
+  Widget build(_) => SCREEN_IDX.watch(
     (_) => Scaffold(
-      body: IndexedStack(index: screenIdx.value, children: screens),
+      body: IndexedStack(index: SCREEN_IDX.value, children: screens),
       bottomNavigationBar: NavigationBar(
         labelBehavior: .alwaysHide,
-        selectedIndex: screenIdx.value,
-        onDestinationSelected: screenIdx.set,
+        selectedIndex: SCREEN_IDX.value,
+        onDestinationSelected: SCREEN_IDX.set,
         destinations: destinations,
       ),
     ),
@@ -65,10 +67,10 @@ class MainPage extends StatelessWidget {
 class TransferNavigationIcon extends StatelessWidget {
   const new({super.key});
 
-  static Listenable signal = .merge([uploads, downloads]);
+  static Listenable signal = .merge([UPLOADS, DOWNLOADS]);
 
   static Widget badge(IconData icon) => signal.watch((_) {
-    final count = uploads.value.length + downloads.value.length;
+    final count = UPLOADS.value.length + DOWNLOADS.value.length;
 
     return Badge(
       alignment: .topRight,

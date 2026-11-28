@@ -1,3 +1,5 @@
+// ignore_for_file: non_constant_identifier_names
+
 import 'dart:convert' show utf8;
 import 'dart:io' show Platform;
 
@@ -8,10 +10,10 @@ import 'package:localpost/os/android_file_picker.dart';
 import 'package:localpost/src/rust/api/bridge.dart';
 import 'package:localpost/utils/format.dart';
 
-CreateState<ServerState> serverState = CreateState(ServerLoading());
-CreateState<List<Connection>> connections = CreateState([]);
-CreateState<List<FileUpload>> uploads = CreateState([]);
-CreateState<List<FileDownload>> downloads = CreateState([]);
+CreateState<ServerState> SERVER_STATE = CreateState(ServerLoading());
+CreateState<List<Connection>> CONNECTIONS = CreateState([]);
+CreateState<List<FileUpload>> UPLOADS = CreateState([]);
+CreateState<List<FileDownload>> DOWNLOADS = CreateState([]);
 
 // dart format off
 sealed class UploadState {}
@@ -36,9 +38,9 @@ class FormattedFileInfo(final FileInfo fileInfo) {
 }
 
 class FileUpload(final FormattedFileInfo fileInfo) {
-  final state = CreateState<UploadState>(UploadPending());
+  final STATE = CreateState<UploadState>(UploadPending());
 
-  bool remove() => uploads.update((list) => list.remove(this));
+  bool remove() => UPLOADS.update((list) => list.remove(this));
 }
 
 class const Connection(
@@ -49,7 +51,7 @@ class const Connection(
 ) {
   Future disconnect() async {
     try {
-      connections.update(
+      CONNECTIONS.update(
         (list) => list.removeWhere((c) => c.peerAddr == peerAddr),
       );
 
@@ -71,15 +73,15 @@ class const Connection(
 
       upload = FileUpload(FormattedFileInfo(file.info()));
 
-      uploads.update((list) => list.add(upload!));
+      UPLOADS.update((list) => list.add(upload!));
 
       final (_, task) = await endpoint.sendFile(file: file, status: status);
-      upload.state.set(UploadStatus(status));
+      upload.STATE.set(UploadStatus(status));
 
       await task.wait();
     } catch (error) {
       if (upload != null) {
-        upload.state.set(UploadError(formatErrorMessage(error)));
+        upload.STATE.set(UploadError(formatErrorMessage(error)));
       } else {
         showErrorSnackBar(error);
       }
@@ -91,9 +93,9 @@ class FileDownload(
   final FormattedFileInfo fileInfo,
   final ResFileRequest request,
 ) {
-  final status = CreateState<ResRecvStatus?>(null);
+  final STATUS = CreateState<ResRecvStatus?>(null);
 
-  bool remove() => downloads.update((list) => list.remove(this));
+  bool remove() => DOWNLOADS.update((list) => list.remove(this));
 
   Future reject() async {
     try {
@@ -106,20 +108,20 @@ class FileDownload(
 
   Future accept() async {
     final recvStatus = ResRecvStatus();
-    status.set(recvStatus);
+    STATUS.set(recvStatus);
     // request.receive(path: "path", status: recvStatus);
   }
 }
 
 Future runServer({int port = 53971}) async {
   try {
-    if (serverState.value is ServerAddr) {
+    if (SERVER_STATE.value is ServerAddr) {
       throw 'Server is already running';
     }
 
-    serverState.set(ServerLoading());
+    SERVER_STATE.set(ServerLoading());
     final (server, addr, qr) = await Server.bind(port: port);
-    serverState.set(ServerAddr(addr, qr));
+    SERVER_STATE.set(ServerAddr(addr, qr));
 
     server.run().listen(
       cancelOnError: false,
@@ -127,7 +129,7 @@ Future runServer({int port = 53971}) async {
         showErrorSnackBar(error);
       },
       onDone: () {
-        serverState.set(ServerClosed("Server stopped"));
+        SERVER_STATE.set(ServerClosed("Server stopped"));
       },
       (conn) async {
         final (connection, systemInfo) = conn;
@@ -142,7 +144,7 @@ Future runServer({int port = 53971}) async {
             systemInfo,
           );
 
-          connections.update((list) => list.add(conn));
+          CONNECTIONS.update((list) => list.add(conn));
           acceptRequests(conn);
         } catch (error) {
           showErrorSnackBar(error);
@@ -150,19 +152,19 @@ Future runServer({int port = 53971}) async {
       },
     );
   } catch (error) {
-    serverState.set(ServerClosed(formatErrorMessage(error)));
+    SERVER_STATE.set(ServerClosed(formatErrorMessage(error)));
   }
 }
 
 Future openConnection(String peerServerAddr, {int timeoutMs = 3 * 1000}) async {
   try {
-    if (connections.value.any(
+    if (CONNECTIONS.value.any(
       (connection) => connection.peerServerAddr == peerServerAddr,
     )) {
       throw 'Already connected to $peerServerAddr';
     }
 
-    final myServer = switch (serverState.value) {
+    final myServer = switch (SERVER_STATE.value) {
       final ServerAddr ip => ip,
       _ => throw 'Server is not running',
     };
@@ -184,7 +186,7 @@ Future openConnection(String peerServerAddr, {int timeoutMs = 3 * 1000}) async {
       systemInfo,
     );
 
-    connections.update((list) => list.add(conn));
+    CONNECTIONS.update((list) => list.add(conn));
     acceptRequests(conn);
   } catch (error) {
     showErrorSnackBar(error);
@@ -202,7 +204,7 @@ void acceptRequests(Connection endpoint) {
     (request) async {
       try {
         final info = await request.fileInfo();
-        downloads.update((list) {
+        DOWNLOADS.update((list) {
           list.add(FileDownload(FormattedFileInfo(info), request));
         });
       } catch (error) {

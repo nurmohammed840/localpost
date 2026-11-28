@@ -17,11 +17,11 @@ AppBar appBar({Widget? title}) => AppBar(
 class ActionBtn extends StatelessWidget {
   const new({super.key});
 
-  static Listenable signal = .merge([MainPage.screenIdx, connections]);
+  static Listenable signal = .merge([MainPage.SCREEN_IDX, CONNECTIONS]);
 
   @override
   Widget build(ctx) => signal.watch((ctx) {
-    if (MainPage.screenIdx.value == 0 && connections.value.isEmpty) {
+    if (MainPage.SCREEN_IDX.value == 0 && CONNECTIONS.value.isEmpty) {
       return IconButton(
         tooltip: 'Settings',
         icon: const Icon(Icons.settings),
@@ -54,7 +54,7 @@ class ActionBtn extends StatelessWidget {
 }
 
 List<PopupMenuItem<dynamic>> menuList(BuildContext ctx) {
-  final ip = serverState.value;
+  final ip = SERVER_STATE.value;
   if (ip is! ServerAddr) {
     return [];
   }

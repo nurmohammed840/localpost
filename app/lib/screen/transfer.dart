@@ -8,34 +8,34 @@ import 'package:localpost/widget/utils/optional.dart';
 class TransferScreen extends StatelessWidget {
   const new({super.key});
 
-  static Listenable signal = .merge([uploads, downloads]);
+  static Listenable signal = .merge([UPLOADS, DOWNLOADS]);
 
   @override
   Widget build(_) => Scaffold(
     appBar: appBar(title: const Text('Transfer')),
     body: signal.watch((_) {
-      final upload = uploads.value;
-      final download = downloads.value;
+      final uploads = UPLOADS.value;
+      final downloads = DOWNLOADS.value;
 
-      if (upload.isEmpty && download.isEmpty) {
+      if (uploads.isEmpty && downloads.isEmpty) {
         return const Center(child: EmptyHistory());
       }
 
       return CustomScrollView(
         slivers: [
-          if (upload.isNotEmpty) ...[
+          if (uploads.isNotEmpty) ...[
             const GroupHeader(title: 'Upload'),
             SliverList.builder(
-              itemCount: upload.length,
-              itemBuilder: (_, index) => fileUploadCard(upload[index]),
+              itemCount: uploads.length,
+              itemBuilder: (_, index) => fileUploadCard(uploads[index]),
             ),
           ],
 
-          if (download.isNotEmpty) ...[
+          if (downloads.isNotEmpty) ...[
             const GroupHeader(title: 'Download'),
             SliverList.builder(
-              itemCount: download.length,
-              itemBuilder: (_, index) => fileDownloadCard(download[index]),
+              itemCount: downloads.length,
+              itemBuilder: (_, index) => fileDownloadCard(downloads[index]),
             ),
           ],
 
@@ -46,8 +46,8 @@ class TransferScreen extends StatelessWidget {
   );
 }
 
-Watch fileUploadCard(FileUpload item) => item.state.watch((ctx) {
-  final state = item.state.value;
+Watch fileUploadCard(FileUpload item) => item.STATE.watch((ctx) {
+  final state = item.STATE.value;
   return FileCard(
     info: item.fileInfo,
     color: (state is UploadError).then(
@@ -69,8 +69,8 @@ Watch fileUploadCard(FileUpload item) => item.state.watch((ctx) {
   );
 });
 
-Watch fileDownloadCard(FileDownload item) => item.status.watch((_) {
-  final status = item.status.value;
+Watch fileDownloadCard(FileDownload item) => item.STATUS.watch((_) {
+  final status = item.STATUS.value;
   return FileCard(
     info: item.fileInfo,
     trailing: status.isNull.then(() => AcceptRejectButtons(req: item)),
