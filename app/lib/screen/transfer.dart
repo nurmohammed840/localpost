@@ -45,27 +45,6 @@ class TransferScreen extends StatelessWidget {
   );
 }
 
-class FileUploadCard extends StatelessWidget {
-  const new({super.key, required this.item});
-
-  final FileUpload item;
-
-  @override
-  Widget build(_) => item.state.watch(
-    (ctx) => FileCard(
-      info: item.fileInfo,
-      color: item.state.value is UploadError
-          ? Theme.of(ctx).colorScheme.error
-          : null,
-
-      progress: switch (item.state.value) {
-        UploadPending() => const LinearProgressIndicator(minHeight: 3),
-        _ => null,
-      },
-    ),
-  );
-}
-
 Watch fileUploadCard(FileUpload item) => item.state.watch(
   (ctx) => FileCard(
     info: item.fileInfo,

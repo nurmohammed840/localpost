@@ -6,6 +6,7 @@ import 'package:localpost/page/settings.dart';
 import 'package:localpost/screen/home.dart';
 import 'package:localpost/screen/transfer.dart';
 import 'package:localpost/src/rust/frb_generated.dart';
+import 'package:localpost/theme.dart';
 
 Future main() async {
   await RustLib.init();
@@ -25,7 +26,7 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       themeMode: Settings.theme.value,
       theme: .light(),
-      darkTheme: .dark(),
+      darkTheme: darkTheme(),
       title: 'Local Post',
       home: const MainPage(),
     ),
