@@ -119,12 +119,21 @@ impl ResEndpoint {
         })
     }
 
-    pub fn send_file(&self, file: ResFile, status: &ResSendStatus) -> Result<ResTask> {
+    pub fn send_file(
+        &self,
+        file: ResFile,
+        status: &ResSendStatus,
+    ) -> Result<(ResTaskAbortHandle, ResTask)> {
         let status = status.inner.clone();
         let endpoint = self.endpoint.clone();
         let task = run(async move || endpoint.send(file.reader, file.file_info, status).await)?;
 
-        Ok(ResTask { task })
+        Ok((
+            ResTaskAbortHandle {
+                handle: task.abort_handle(),
+            },
+            ResTask { task },
+        ))
     }
 
     pub fn accept_requests(&self, sink: StreamSink<ResFileRequest>) {
@@ -179,7 +188,7 @@ impl ResFile {
     }
 
     #[frb(sync)]
-    pub fn file_info(&self) -> FileInfo {
+    pub fn info(&self) -> FileInfo {
         self.file_info.clone()
     }
 }

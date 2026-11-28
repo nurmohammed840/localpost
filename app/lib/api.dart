@@ -13,14 +13,30 @@ CreateState<List<Connection>> connections = CreateState([]);
 CreateState<List<FileUpload>> uploads = CreateState([]);
 CreateState<List<FileDownload>> downloads = CreateState([]);
 
+// dart format off
+sealed class UploadState {}
+class UploadPending extends UploadState {}
+class UploadStatus(final ResSendStatus status) extends UploadState {}
+class UploadError(final String message) extends UploadState {}
+// dart format on
+
+// dart format off
 sealed class ServerState {}
-
 class ServerLoading extends ServerState {}
-
 class ServerClosed(final String message) extends ServerState {}
-
 class ServerAddr(final String addr, final String qr) extends ServerState {
   int get port => int.parse(addr.split(':')[1]);
+}
+// dart format on
+
+class FormattedFileInfo(final FileInfo fileInfo) {
+  final fileName = utf8.decode(fileInfo.name, allowMalformed: true);
+  final lastModified = formatDate(fileInfo.lastModified);
+  final size = formatBytes(fileInfo.size);
+}
+
+class FileUpload(final FormattedFileInfo fileInfo) {
+  final state = CreateState<UploadState>(UploadPending());
 }
 
 class const Connection(
@@ -50,28 +66,21 @@ class const Connection(
       final file = await _pickResFile();
       if (file == null) return;
 
-      final info = file.fileInfo();
-      uploads.update(
-        (list) => list.add(FileUpload(FormattedFileInfo(info), status)),
-      );
+      final fileUpload = FileUpload(FormattedFileInfo(file.info()));
 
-      await endpoint.sendFile(file: file, status: status);
+      uploads.update((list) {
+        return list.add(fileUpload);
+      });
+
+      final (_, task) = await endpoint.sendFile(file: file, status: status);
+      fileUpload.state.set(UploadStatus(status));
+
+      await task.wait();
     } catch (error) {
       showErrorSnackBar(error);
     }
   }
 }
-
-class FormattedFileInfo(final FileInfo fileInfo) {
-  final fileName = utf8.decode(fileInfo.name, allowMalformed: true);
-  final lastModified = formatDate(fileInfo.lastModified);
-  final size = formatBytes(fileInfo.size);
-}
-
-class FileUpload(
-  final FormattedFileInfo fileInfo,
-  final ResSendStatus status,
-) {}
 
 class FileDownload(
   final FormattedFileInfo fileInfo,

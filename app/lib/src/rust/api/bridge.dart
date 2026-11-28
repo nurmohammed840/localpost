@@ -32,7 +32,7 @@ abstract class ResEndpoint implements RustOpaqueInterface {
     serverPort: serverPort,
   );
 
-  Future<ResTask> sendFile({
+  Future<(ResTaskAbortHandle, ResTask)> sendFile({
     required ResFile file,
     required ResSendStatus status,
   });
@@ -40,8 +40,6 @@ abstract class ResEndpoint implements RustOpaqueInterface {
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResFile>>
 abstract class ResFile implements RustOpaqueInterface {
-  FileInfo fileInfo();
-
   static ResFile fromFd({
     required int fd,
     required String name,
@@ -57,6 +55,8 @@ abstract class ResFile implements RustOpaqueInterface {
         path: path,
         frameSize: frameSize,
       );
+
+  FileInfo info();
 }
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResFileRequest>>

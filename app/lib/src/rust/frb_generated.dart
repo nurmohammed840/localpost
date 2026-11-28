@@ -66,7 +66,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 767250887;
+  int get rustContentHash => 1135791300;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -93,7 +93,7 @@ abstract class RustLibApi extends BaseApi {
     required int serverPort,
   });
 
-  Future<ResTask> crateApiBridgeResEndpointSendFile({
+  Future<(ResTaskAbortHandle, ResTask)> crateApiBridgeResEndpointSendFile({
     required ResEndpoint that,
     required ResFile file,
     required ResSendStatus status,
@@ -113,8 +113,6 @@ abstract class RustLibApi extends BaseApi {
     required ResRecvStatus status,
   });
 
-  FileInfo crateApiBridgeResFileFileInfo({required ResFile that});
-
   ResFile crateApiBridgeResFileFromFd({
     required int fd,
     required String name,
@@ -125,6 +123,8 @@ abstract class RustLibApi extends BaseApi {
     required String path,
     required int frameSize,
   });
+
+  FileInfo crateApiBridgeResFileInfo({required ResFile that});
 
   ResRecvStatus crateApiBridgeResRecvStatusNew();
 
@@ -392,7 +392,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<ResTask> crateApiBridgeResEndpointSendFile({
+  Future<(ResTaskAbortHandle, ResTask)> crateApiBridgeResEndpointSendFile({
     required ResEndpoint that,
     required ResFile file,
     required ResSendStatus status,
@@ -422,7 +422,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: SseCodec(
           decodeSuccessData:
-              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerResTask,
+              sse_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_task_abort_handle_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_task,
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiBridgeResEndpointSendFileConstMeta,
@@ -555,32 +555,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  FileInfo crateApiBridgeResFileFileInfo({required ResFile that}) {
-    return handler.executeSync(
-      SyncTask(
-        callFfi: () {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerResFile(
-            that,
-            serializer,
-          );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9)!;
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_file_info,
-          decodeErrorData: null,
-        ),
-        constMeta: kCrateApiBridgeResFileFileInfoConstMeta,
-        argValues: [that],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiBridgeResFileFileInfoConstMeta =>
-      const TaskConstMeta(debugName: "ResFile_file_info", argNames: ["that"]);
-
-  @override
   ResFile crateApiBridgeResFileFromFd({
     required int fd,
     required String name,
@@ -593,7 +567,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_i_32(fd, serializer);
           sse_encode_String(name, serializer);
           sse_encode_u_16(frameSize, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9)!;
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -624,7 +598,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(path, serializer);
           sse_encode_u_16(frameSize, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -643,6 +617,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         debugName: "ResFile_from_path",
         argNames: ["path", "frameSize"],
       );
+
+  @override
+  FileInfo crateApiBridgeResFileInfo({required ResFile that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerResFile(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_file_info,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiBridgeResFileInfoConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiBridgeResFileInfoConstMeta =>
+      const TaskConstMeta(debugName: "ResFile_info", argNames: ["that"]);
 
   @override
   ResRecvStatus crateApiBridgeResRecvStatusNew() {
@@ -1351,6 +1351,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  (ResTaskAbortHandle, ResTask)
+  dco_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_task_abort_handle_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_task(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2) {
+      throw Exception('Expected 2 elements, got ${arr.length}');
+    }
+    return (
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerResTaskAbortHandle(
+        arr[0],
+      ),
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerResTask(
+        arr[1],
+      ),
+    );
+  }
+
+  @protected
   (Server, String, String)
   dco_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_server_string_string(
     dynamic raw,
@@ -1888,6 +1908,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           deserializer,
         );
     final var_field1 = sse_decode_system_info(deserializer);
+    return (var_field0, var_field1);
+  }
+
+  @protected
+  (ResTaskAbortHandle, ResTask)
+  sse_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_task_abort_handle_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_task(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    final var_field0 =
+        sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerResTaskAbortHandle(
+          deserializer,
+        );
+    final var_field1 =
+        sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerResTask(
+          deserializer,
+        );
     return (var_field0, var_field1);
   }
 
@@ -2451,6 +2488,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
+  sse_encode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_task_abort_handle_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_task(
+    (ResTaskAbortHandle, ResTask) self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerResTaskAbortHandle(
+      self.$1,
+      serializer,
+    );
+    sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerResTask(
+      self.$2,
+      serializer,
+    );
+  }
+
+  @protected
+  void
   sse_encode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_server_string_string(
     (Server, String, String) self,
     SseSerializer serializer,
@@ -2610,7 +2664,7 @@ class ResEndpointImpl extends RustOpaque implements ResEndpoint {
   Future<void> disconnect() =>
       RustLib.instance.api.crateApiBridgeResEndpointDisconnect(that: this);
 
-  Future<ResTask> sendFile({
+  Future<(ResTaskAbortHandle, ResTask)> sendFile({
     required ResFile file,
     required ResSendStatus status,
   }) => RustLib.instance.api.crateApiBridgeResEndpointSendFile(
@@ -2639,8 +2693,7 @@ class ResFileImpl extends RustOpaque implements ResFile {
         RustLib.instance.api.rust_arc_decrement_strong_count_ResFilePtr,
   );
 
-  FileInfo fileInfo() =>
-      RustLib.instance.api.crateApiBridgeResFileFileInfo(that: this);
+  FileInfo info() => RustLib.instance.api.crateApiBridgeResFileInfo(that: this);
 }
 
 @sealed

@@ -26,10 +26,19 @@ class TransferScreen extends StatelessWidget {
             const GroupHeader(title: 'Upload'),
             SliverList.builder(
               itemCount: upload.length,
-              itemBuilder: (ctx, index) {
+              itemBuilder: (_, index) {
                 final item = upload[index];
-                return FileCard(info: item.fileInfo);
-                // ...
+                return item.state.watch(
+                  (_) => FileCard(
+                    info: item.fileInfo,
+                    progress: switch (item.state.value) {
+                      UploadPending() => const LinearProgressIndicator(
+                        minHeight: 3,
+                      ),
+                      _ => null,
+                    },
+                  ),
+                );
               },
             ),
           ],
@@ -82,10 +91,17 @@ class EmptyHistory extends StatelessWidget {
 }
 
 class FileCard extends StatelessWidget {
-  const new({super.key, required this.info, this.trailing, this.onTap});
+  const new({
+    super.key,
+    required this.info,
+    this.trailing,
+    this.progress,
+    this.onTap,
+  });
 
   final FormattedFileInfo info;
   final Widget? trailing;
+  final Widget? progress;
   final VoidCallback? onTap;
 
   @override
@@ -107,7 +123,7 @@ class FileCard extends StatelessWidget {
             children: [Text(info.lastModified), Text(info.size)],
           ),
         ),
-        const LinearProgressIndicator(minHeight: 3),
+        ?progress,
       ],
     ),
   );
