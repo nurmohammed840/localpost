@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:localpost/core/lifecycle.dart';
 import 'package:localpost/utils/input_formatter.dart';
+import 'package:localpost/widget/utils/optional.dart';
 
 Future<String?> promptIPAddr(
   BuildContext ctx, {
@@ -53,7 +54,9 @@ Future<String?> promptIPAddr(
               );
 
               return FilledButton(
-                onPressed: addr == null ? null : () => Navigator.pop(ctx, addr),
+                onPressed: addr.isNotNull.thenUse(
+                  () => Navigator.pop(ctx, addr),
+                ),
                 child: const Text('Connect'),
               );
             },

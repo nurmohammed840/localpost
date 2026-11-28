@@ -13,15 +13,25 @@ class Optional extends StatelessWidget {
   }
 }
 
-extension NullableWidget<T> on T? {
+extension OptionalWidgetExt<T> on T? {
   Widget mapWidget(Widget Function(T value) builder) {
     final value = this;
     if (value == null) return const SizedBox.shrink();
     return builder(value);
   }
+}
 
-  Widget? map(Widget Function(T value) builder) {
+extension OptionExt<T> on T? {
+  bool get isNotNull => this != null;
+  bool get isNull => this == null;
+
+  U? map<U>(U Function(T) f) {
     final value = this;
-    return value == null ? null : builder(value);
+    return value == null ? null : f(value);
   }
+}
+
+extension BoolExt on bool {
+  T? then<T>(T Function() f) => this ? f() : null;
+  T? thenUse<T>(T value) => this ? value : null;
 }

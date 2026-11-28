@@ -50,12 +50,12 @@ Watch fileUploadCard(FileUpload item) => item.state.watch((ctx) {
   final state = item.state.value;
   return FileCard(
     info: item.fileInfo,
-    color: state is UploadError
-        ? Theme.of(ctx).colorScheme.errorContainer
-        : null,
+    color: (state is UploadError).then(
+      () => Theme.of(ctx).colorScheme.errorContainer,
+    ),
 
-    trailing: (state is UploadError).map(
-      (_) => IconButton(
+    trailing: (state is UploadError).then(
+      () => IconButton(
         tooltip: 'Remove',
         icon: const Icon(Icons.close),
         onPressed: item.remove,
@@ -73,8 +73,8 @@ Watch fileDownloadCard(FileDownload item) => item.status.watch((_) {
   final status = item.status.value;
   return FileCard(
     info: item.fileInfo,
-    trailing: status == null ? AcceptRejectButtons(req: item) : null,
-    onTap: status == null ? null : () {},
+    trailing: status.isNull.then(() => AcceptRejectButtons(req: item)),
+    onTap: status.isNotNull.thenUse(() {}),
   );
 });
 
