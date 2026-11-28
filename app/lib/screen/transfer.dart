@@ -59,19 +59,13 @@ Watch fileUploadCard(FileUpload item) => item.state.watch(
   ),
 );
 
-Watch fileDownloadCard(FileDownload item) {
-  return item.status.watch(
-    (_) => FileCard(
-      info: item.fileInfo,
-
-      trailing: item.status.value == null
-          ? AcceptRejectButtons(req: item)
-          : null,
-
-      onTap: item.status.value == null ? null : () {},
-    ),
-  );
-}
+Watch fileDownloadCard(FileDownload item) => item.status.watch(
+  (_) => FileCard(
+    info: item.fileInfo,
+    trailing: item.status.value == null ? AcceptRejectButtons(req: item) : null,
+    onTap: item.status.value == null ? null : () {},
+  ),
+);
 
 class EmptyHistory extends StatelessWidget {
   const new({super.key});

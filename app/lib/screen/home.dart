@@ -63,7 +63,7 @@ class ConnectionList extends StatelessWidget {
   Widget build(_) => ListView.builder(
     padding: const .all(16),
     itemCount: list.length,
-    itemBuilder: (ctx, index) => Card(
+    itemBuilder: (_, index) => Card(
       elevation: 0,
       margin: const .only(bottom: 10),
       shape: RoundedRectangleBorder(borderRadius: .circular(8)),

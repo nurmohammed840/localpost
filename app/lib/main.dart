@@ -73,7 +73,7 @@ class TransferNavigationIcon extends StatelessWidget {
     return Badge(
       alignment: .topRight,
       offset: const Offset(8, -8),
-      isLabelVisible: count > 0,
+      isLabelVisible: count != 0,
       label: Text('$count'),
       child: Icon(icon),
     );
