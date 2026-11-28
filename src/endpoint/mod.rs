@@ -129,7 +129,7 @@ impl Endpoint {
         reader: FileReader<File>,
         mut file_info: FileInfo,
         status: Arc<SendStatus>,
-    ) -> Result<()> {
+    ) -> Result<nio::JoinHandle<Result<()>>> {
         let stream = self.endpoint.create_stream().await?;
 
         let sender = create_udp_socket(self.local_addr)?;
@@ -141,7 +141,12 @@ impl Endpoint {
 
                 let receiver_socket_addr = (self.peer_addr.ip(), tid.udp_port);
                 sender.socket.connect(receiver_socket_addr).await?;
-                FileSender::new(reader, sender).init_send(status).await
+
+                let task = nio::spawn_local(async {
+                    FileSender::new(reader, sender).init_send(status).await
+                });
+
+                Ok(task)
             }
             Mode::Server => {
                 let random_id = fastrand::u32(..);
@@ -154,7 +159,7 @@ impl Endpoint {
 
                 let _ = send_file_info(&file_info, stream).await?;
 
-                task.await?
+                Ok(task)
             }
         }
     }

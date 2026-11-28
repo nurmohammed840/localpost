@@ -94,15 +94,21 @@ class FileCard extends StatelessWidget {
     clipBehavior: .antiAlias,
     margin: const .symmetric(horizontal: 12, vertical: 6),
     shape: RoundedRectangleBorder(borderRadius: .circular(8)),
-    child: ListTile(
-      leading: Icon(fileIcon(info.fileName), size: 32),
-      title: Text(info.fileName, maxLines: 1, overflow: .ellipsis),
-      trailing: trailing,
-      onTap: onTap,
-      subtitle: Column(
-        crossAxisAlignment: .start,
-        children: [Text(info.lastModified), Text(info.size)],
-      ),
+    child: Column(
+      mainAxisSize: .min,
+      children: [
+        ListTile(
+          leading: Icon(fileIcon(info.fileName), size: 32),
+          title: Text(info.fileName, maxLines: 1, overflow: .ellipsis),
+          trailing: trailing,
+          onTap: onTap,
+          subtitle: Column(
+            crossAxisAlignment: .start,
+            children: [Text(info.lastModified), Text(info.size)],
+          ),
+        ),
+        const LinearProgressIndicator(minHeight: 3),
+      ],
     ),
   );
 }

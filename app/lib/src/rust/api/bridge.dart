@@ -32,7 +32,10 @@ abstract class ResEndpoint implements RustOpaqueInterface {
     serverPort: serverPort,
   );
 
-  Future<void> sendFile({required ResFile file, required ResSendStatus status});
+  Future<ResTask> sendFile({
+    required ResFile file,
+    required ResSendStatus status,
+  });
 }
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResFile>>
@@ -79,6 +82,16 @@ abstract class ResSendStatus implements RustOpaqueInterface {
       RustLib.instance.api.crateApiBridgeResSendStatusNew();
 
   (BigInt, int, (int, int)) sendLostAckCount();
+}
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResTask>>
+abstract class ResTask implements RustOpaqueInterface {
+  Future<void> wait();
+}
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResTaskAbortHandle>>
+abstract class ResTaskAbortHandle implements RustOpaqueInterface {
+  void abort();
 }
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Server>>

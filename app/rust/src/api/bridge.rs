@@ -1,10 +1,6 @@
 use std::{fs::File, path::PathBuf, sync::Arc, time::Duration};
 
-use crate::{
-    frb_generated::StreamSink,
-    resource::Res,
-    runtime::{block_on, init_async_runtime},
-};
+use crate::{frb_generated::StreamSink, resource::Res, runtime::*};
 use deps::anyhow::Result;
 use flutter_rust_bridge::frb;
 use localpost::{
@@ -55,7 +51,7 @@ pub struct Server {
 
 impl Server {
     pub fn bind(port: u16) -> Result<(Server, String, String)> {
-        block_on(async move || {
+        run(async move || {
             let ip = local_ip_address::local_ip()?;
 
             let listener = match Listener::listen((ip, port)).await {
@@ -75,7 +71,7 @@ impl Server {
     }
 
     pub fn run(self, sink: StreamSink<(ResConnection, SystemInfo)>) {
-        block_on(async move || loop {
+        run(async move || loop {
             let sent = match self.listener.accept().await {
                 Ok((conn, info)) => sink.add((conn.into(), info)),
                 Err(error) => sink.add_error(error),
@@ -95,7 +91,7 @@ pub struct ResConnection {
 
 impl ResConnection {
     pub fn handshake(self) -> Result<(ResEndpoint, String)> {
-        block_on(async move || {
+        run(async move || {
             let endpoint = self.conn.take().handshake().await?;
             let peer_addr = endpoint.peer_addr();
             Ok((endpoint.into(), peer_addr.to_string()))
@@ -114,7 +110,7 @@ impl ResEndpoint {
         timeout_ms: u64,
         server_port: u16,
     ) -> Result<(ResEndpoint, SystemInfo)> {
-        block_on(async move || {
+        run(async move || {
             let (endpoint, info) =
                 Endpoint::open_with_timeout(addr, Duration::from_millis(timeout_ms), server_port)
                     .await?;
@@ -123,16 +119,18 @@ impl ResEndpoint {
         })
     }
 
-    pub fn send_file(&self, file: ResFile, status: &ResSendStatus) -> Result<()> {
+    pub fn send_file(&self, file: ResFile, status: &ResSendStatus) -> Result<ResTask> {
         let status = status.inner.clone();
         let endpoint = self.endpoint.clone();
-        block_on(async move || endpoint.send(file.reader, file.file_info, status).await)
+        let task = run(async move || endpoint.send(file.reader, file.file_info, status).await)?;
+
+        Ok(ResTask { task })
     }
 
     pub fn accept_requests(&self, sink: StreamSink<ResFileRequest>) {
         let endpoint = self.endpoint.clone();
 
-        block_on(async move || {
+        run(async move || {
             while let Some(result) = endpoint.accept_request().await.transpose() {
                 let sent = match result {
                     Ok(request) => sink.add(request.into()),
@@ -147,7 +145,7 @@ impl ResEndpoint {
 
     pub fn disconnect(&self) -> Result<()> {
         let endpoint = self.endpoint.clone();
-        block_on(async move || endpoint.disconnect().await)
+        run(async move || endpoint.disconnect().await)
     }
 }
 
@@ -180,7 +178,7 @@ impl ResFile {
         Ok(Self { reader, file_info })
     }
 
-     #[frb(sync)]
+    #[frb(sync)]
     pub fn file_info(&self) -> FileInfo {
         self.file_info.clone()
     }
@@ -194,7 +192,7 @@ pub struct ResFileRequest {
 impl ResFileRequest {
     pub fn file_info(&self) -> Result<FileInfo> {
         let req = self.req.clone();
-        block_on(async move || req.file_info().await)
+        run(async move || req.file_info().await)
     }
 
     pub fn receive(self, path: String, status: &ResRecvStatus) -> Result<()> {
@@ -206,11 +204,11 @@ impl ResFileRequest {
             .write(true)
             .open(path)?;
 
-        block_on(async move || self.req.arc_inner()?.receive(file, status).await)
+        run(async move || self.req.arc_inner()?.receive(file, status).await)
     }
 
     pub fn close_without_response(self) -> Result<()> {
-        block_on(async move || self.req.arc_inner()?.close_without_response().await)
+        run(async move || self.req.arc_inner()?.close_without_response().await)
     }
 }
 
@@ -282,6 +280,31 @@ pub fn pick_file(from_dir: Option<String>) -> Option<String> {
         }
 
         dialog.pick_file().map(|p| p.to_string_lossy().into_owned())
+    }
+}
+
+// ---
+
+#[frb(opaque)]
+pub struct ResTaskAbortHandle {
+    handle: nio::AbortHandle,
+}
+
+impl ResTaskAbortHandle {
+    #[frb(sync)]
+    pub fn abort(self) {
+        self.handle.abort();
+    }
+}
+
+#[frb(opaque)]
+pub struct ResTask {
+    task: nio::JoinHandle<Result<()>>,
+}
+
+impl ResTask {
+    pub fn wait(self) -> Result<()> {
+        block_on(self.task)?
     }
 }
 
