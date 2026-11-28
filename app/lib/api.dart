@@ -61,23 +61,26 @@ class const Connection(
 
   Future sendFile() async {
     final status = ResSendStatus();
+    FileUpload? upload;
 
     try {
       final file = await _pickResFile();
       if (file == null) return;
 
-      final fileUpload = FileUpload(FormattedFileInfo(file.info()));
+      upload = FileUpload(FormattedFileInfo(file.info()));
 
-      uploads.update((list) {
-        return list.add(fileUpload);
-      });
+      uploads.update((list) => list.add(upload!));
 
       final (_, task) = await endpoint.sendFile(file: file, status: status);
-      fileUpload.state.set(UploadStatus(status));
+      upload.state.set(UploadStatus(status));
 
       await task.wait();
     } catch (error) {
-      showErrorSnackBar(error);
+      if (upload != null) {
+        upload.state.set(UploadError(formatErrorMessage(error)));
+      } else {
+        showErrorSnackBar(error);
+      }
     }
   }
 }

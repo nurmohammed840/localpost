@@ -26,20 +26,7 @@ class TransferScreen extends StatelessWidget {
             const GroupHeader(title: 'Upload'),
             SliverList.builder(
               itemCount: upload.length,
-              itemBuilder: (_, index) {
-                final item = upload[index];
-                return item.state.watch(
-                  (_) => FileCard(
-                    info: item.fileInfo,
-                    progress: switch (item.state.value) {
-                      UploadPending() => const LinearProgressIndicator(
-                        minHeight: 3,
-                      ),
-                      _ => null,
-                    },
-                  ),
-                );
-              },
+              itemBuilder: (_, index) => fileUploadCard(upload[index]),
             ),
           ],
 
@@ -47,22 +34,7 @@ class TransferScreen extends StatelessWidget {
             const GroupHeader(title: 'Download'),
             SliverList.builder(
               itemCount: download.length,
-              itemBuilder: (ctx, index) {
-                final item = download[index];
-                final status = item.status;
-
-                return status.watch(
-                  (_) => FileCard(
-                    info: item.fileInfo,
-
-                    trailing: item.status.value == null
-                        ? AcceptRejectButtons(req: item)
-                        : null,
-
-                    onTap: status.value == null ? null : () {},
-                  ),
-                );
-              },
+              itemBuilder: (_, index) => fileDownloadCard(download[index]),
             ),
           ],
 
@@ -70,6 +42,55 @@ class TransferScreen extends StatelessWidget {
         ],
       );
     }),
+  );
+}
+
+class FileUploadCard extends StatelessWidget {
+  const new({super.key, required this.item});
+
+  final FileUpload item;
+
+  @override
+  Widget build(_) => item.state.watch(
+    (ctx) => FileCard(
+      info: item.fileInfo,
+      color: item.state.value is UploadError
+          ? Theme.of(ctx).colorScheme.error
+          : null,
+
+      progress: switch (item.state.value) {
+        UploadPending() => const LinearProgressIndicator(minHeight: 3),
+        _ => null,
+      },
+    ),
+  );
+}
+
+Watch fileUploadCard(FileUpload item) => item.state.watch(
+  (ctx) => FileCard(
+    info: item.fileInfo,
+    color: item.state.value is UploadError
+        ? Theme.of(ctx).colorScheme.errorContainer
+        : null,
+
+    progress: switch (item.state.value) {
+      UploadPending() => const LinearProgressIndicator(minHeight: 3),
+      _ => null,
+    },
+  ),
+);
+
+Watch fileDownloadCard(FileDownload item) {
+  return item.status.watch(
+    (_) => FileCard(
+      info: item.fileInfo,
+
+      trailing: item.status.value == null
+          ? AcceptRejectButtons(req: item)
+          : null,
+
+      onTap: item.status.value == null ? null : () {},
+    ),
   );
 }
 
@@ -94,11 +115,13 @@ class FileCard extends StatelessWidget {
   const new({
     super.key,
     required this.info,
+    this.color,
     this.trailing,
     this.progress,
     this.onTap,
   });
 
+  final Color? color;
   final FormattedFileInfo info;
   final Widget? trailing;
   final Widget? progress;
@@ -107,6 +130,7 @@ class FileCard extends StatelessWidget {
   @override
   Widget build(_) => Card(
     elevation: 0,
+    color: color,
     clipBehavior: .antiAlias,
     margin: const .symmetric(horizontal: 12, vertical: 6),
     shape: RoundedRectangleBorder(borderRadius: .circular(8)),
