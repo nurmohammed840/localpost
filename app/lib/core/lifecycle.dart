@@ -18,6 +18,11 @@ class _LifecycleState<T> extends State<Lifecycle<T>> {
   @override
   void initState() {
     super.initState();
+    assert(
+      widget.initState != null || null is T,
+      'initState is required when T is non-nullable',
+    );
+
     _value = widget.initState?.call();
   }
 

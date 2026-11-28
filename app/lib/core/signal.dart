@@ -84,3 +84,64 @@ class _WatchState extends State<Watch> {
   @override
   Widget build(ctx) => widget.builder(ctx);
 }
+
+class WatchWithLifecycle<T> extends StatefulWidget {
+  const new(
+    this.signal, {
+    super.key,
+    this.initState,
+    this.dispose,
+    required this.builder,
+  });
+
+  final Listenable signal;
+
+  final T Function()? initState;
+  final void Function(T value)? dispose;
+
+  final Widget Function(BuildContext ctx, T value) builder;
+
+  @override
+  State<WatchWithLifecycle<T>> createState() => _WatchWithLifecycleState<T>();
+}
+
+class _WatchWithLifecycleState<T> extends State<WatchWithLifecycle<T>> {
+  T? _value;
+
+  @override
+  void initState() {
+    super.initState();
+    assert(
+      widget.initState != null || null is T,
+      'initState is required when T is non-nullable',
+    );
+
+    _value = widget.initState?.call();
+    widget.signal.addListener(_setState);
+  }
+
+  @override
+  void didUpdateWidget(old) {
+    super.didUpdateWidget(old);
+    if (old.signal != widget.signal) {
+      old.signal.removeListener(_setState);
+      widget.signal.addListener(_setState);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.signal.removeListener(_setState);
+    widget.dispose?.call(_value as T);
+    super.dispose();
+  }
+
+  void _setState() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  Widget build(ctx) => widget.builder(ctx, _value as T);
+}
