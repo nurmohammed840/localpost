@@ -112,7 +112,7 @@ where
             }
 
             let rtts = ack?.map(|ack| {
-                status.ack_counter.increase(&ack);
+                status.on_ack(&ack);
 
                 self.last_seen = Instant::now();
                 self.outgoing

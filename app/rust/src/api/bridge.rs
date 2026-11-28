@@ -9,6 +9,7 @@ use localpost::{
     file::FileReader,
     receiver::RecvStatus,
     sender::SendStatus,
+    status,
 };
 
 pub use localpost::protocol::{FileInfo, SystemInfo, TransferID};
@@ -37,6 +38,24 @@ pub struct _FileInfo {
     pub size: u64,
     pub frame_size: u16,
     pub last_modified: u64,
+}
+
+pub struct AckCounter {
+    pub cumulative: u32,
+    pub selective: u32,
+}
+
+pub struct SendStats {
+    pub ack: AckCounter,
+    pub progress: u32,
+    pub sent: u64,
+    pub lost: u32,
+}
+
+pub struct RecvStats {
+    pub ack: AckCounter,
+    pub total: u64,
+    pub duplicate: u32,
 }
 
 #[frb(init)]
@@ -234,12 +253,13 @@ impl ResSendStatus {
     }
 
     #[frb(sync)]
-    pub fn send_lost_ack_count(&self) -> (u64, u32, (u32, u32)) {
-        (
-            self.inner.sent(),
-            self.inner.lost(),
-            self.inner.ack_counter.count(),
-        )
+    pub fn send_stats(&self) -> SendStats {
+        SendStats {
+            ack: (&self.inner.ack_counter).into(),
+            progress: self.inner.progress(),
+            sent: self.inner.sent(),
+            lost: self.inner.lost(),
+        }
     }
 }
 
@@ -257,11 +277,13 @@ impl ResRecvStatus {
     }
 
     #[frb(sync)]
-    pub fn total_recv_ack_count(&self) -> ((u64, u32), (u32, u32)) {
-        (
-            self.inner.total_and_duplicate_count(),
-            self.inner.ack_counter.count(),
-        )
+    pub fn recv_stats(&self) -> RecvStats {
+        let (total, duplicate) = self.inner.total_and_duplicate_count();
+        RecvStats {
+            ack: (&self.inner.ack_counter).into(),
+            total,
+            duplicate,
+        }
     }
 }
 
@@ -318,6 +340,16 @@ impl ResTask {
 }
 
 // ---
+
+impl From<&status::AckCounter> for AckCounter {
+    fn from(ack_counter: &status::AckCounter) -> Self {
+        let (selective, cumulative) = ack_counter.count();
+        Self {
+            selective,
+            cumulative,
+        }
+    }
+}
 
 impl From<Listener> for Server {
     fn from(value: Listener) -> Self {

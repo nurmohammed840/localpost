@@ -212,6 +212,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  AckCounter dco_decode_ack_counter(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
@@ -260,19 +263,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  ((BigInt, int), (int, int))
-  dco_decode_record_record_u_64_u_32_record_u_32_u_32(dynamic raw);
+  RecvStats dco_decode_recv_stats(dynamic raw);
 
   @protected
-  (int, int) dco_decode_record_u_32_u_32(dynamic raw);
-
-  @protected
-  (BigInt, int) dco_decode_record_u_64_u_32(dynamic raw);
-
-  @protected
-  (BigInt, int, (int, int)) dco_decode_record_u_64_u_32_record_u_32_u_32(
-    dynamic raw,
-  );
+  SendStats dco_decode_send_stats(dynamic raw);
 
   @protected
   SystemInfo dco_decode_system_info(dynamic raw);
@@ -455,6 +449,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
+  AckCounter sse_decode_ack_counter(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
@@ -503,21 +500,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  ((BigInt, int), (int, int))
-  sse_decode_record_record_u_64_u_32_record_u_32_u_32(
-    SseDeserializer deserializer,
-  );
+  RecvStats sse_decode_recv_stats(SseDeserializer deserializer);
 
   @protected
-  (int, int) sse_decode_record_u_32_u_32(SseDeserializer deserializer);
-
-  @protected
-  (BigInt, int) sse_decode_record_u_64_u_32(SseDeserializer deserializer);
-
-  @protected
-  (BigInt, int, (int, int)) sse_decode_record_u_64_u_32_record_u_32_u_32(
-    SseDeserializer deserializer,
-  );
+  SendStats sse_decode_send_stats(SseDeserializer deserializer);
 
   @protected
   SystemInfo sse_decode_system_info(SseDeserializer deserializer);
@@ -731,6 +717,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
+  void sse_encode_ack_counter(AckCounter self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
 
   @protected
@@ -787,25 +776,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_record_record_u_64_u_32_record_u_32_u_32(
-    ((BigInt, int), (int, int)) self,
-    SseSerializer serializer,
-  );
+  void sse_encode_recv_stats(RecvStats self, SseSerializer serializer);
 
   @protected
-  void sse_encode_record_u_32_u_32((int, int) self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_record_u_64_u_32(
-    (BigInt, int) self,
-    SseSerializer serializer,
-  );
-
-  @protected
-  void sse_encode_record_u_64_u_32_record_u_32_u_32(
-    (BigInt, int, (int, int)) self,
-    SseSerializer serializer,
-  );
+  void sse_encode_send_stats(SendStats self, SseSerializer serializer);
 
   @protected
   void sse_encode_system_info(SystemInfo self, SseSerializer serializer);

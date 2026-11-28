@@ -6,7 +6,7 @@
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:localpost/src/rust/frb_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`, `from`, `from`, `from`
 
 Future<String?> pickFile({String? fromDir}) =>
     RustLib.instance.api.crateApiBridgePickFile(fromDir: fromDir);
@@ -73,7 +73,7 @@ abstract class ResRecvStatus implements RustOpaqueInterface {
   factory ResRecvStatus() =>
       RustLib.instance.api.crateApiBridgeResRecvStatusNew();
 
-  ((BigInt, int), (int, int)) totalRecvAckCount();
+  RecvStats recvStats();
 }
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResSendStatus>>
@@ -81,7 +81,7 @@ abstract class ResSendStatus implements RustOpaqueInterface {
   factory ResSendStatus() =>
       RustLib.instance.api.crateApiBridgeResSendStatusNew();
 
-  (BigInt, int, (int, int)) sendLostAckCount();
+  SendStats sendStats();
 }
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResTask>>
@@ -100,6 +100,23 @@ abstract class Server implements RustOpaqueInterface {
       RustLib.instance.api.crateApiBridgeServerBind(port: port);
 
   Stream<(ResConnection, SystemInfo)> run();
+}
+
+class AckCounter {
+  const AckCounter({required this.cumulative, required this.selective});
+  final int cumulative;
+  final int selective;
+
+  @override
+  int get hashCode => cumulative.hashCode ^ selective.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AckCounter &&
+          runtimeType == other.runtimeType &&
+          cumulative == other.cumulative &&
+          selective == other.selective;
 }
 
 class FileInfo {
@@ -134,6 +151,56 @@ class FileInfo {
           size == other.size &&
           frameSize == other.frameSize &&
           lastModified == other.lastModified;
+}
+
+class RecvStats {
+  const RecvStats({
+    required this.total,
+    required this.duplicate,
+    required this.ack,
+  });
+  final BigInt total;
+  final int duplicate;
+  final AckCounter ack;
+
+  @override
+  int get hashCode => total.hashCode ^ duplicate.hashCode ^ ack.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RecvStats &&
+          runtimeType == other.runtimeType &&
+          total == other.total &&
+          duplicate == other.duplicate &&
+          ack == other.ack;
+}
+
+class SendStats {
+  const SendStats({
+    required this.sent,
+    required this.lost,
+    required this.progress,
+    required this.ack,
+  });
+  final BigInt sent;
+  final int lost;
+  final int progress;
+  final AckCounter ack;
+
+  @override
+  int get hashCode =>
+      sent.hashCode ^ lost.hashCode ^ progress.hashCode ^ ack.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SendStats &&
+          runtimeType == other.runtimeType &&
+          sent == other.sent &&
+          lost == other.lost &&
+          progress == other.progress &&
+          ack == other.ack;
 }
 
 class SystemInfo {

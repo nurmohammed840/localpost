@@ -66,7 +66,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1135791300;
+  int get rustContentHash => 1046085295;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -128,15 +128,11 @@ abstract class RustLibApi extends BaseApi {
 
   ResRecvStatus crateApiBridgeResRecvStatusNew();
 
-  ((BigInt, int), (int, int)) crateApiBridgeResRecvStatusTotalRecvAckCount({
-    required ResRecvStatus that,
-  });
+  RecvStats crateApiBridgeResRecvStatusRecvStats({required ResRecvStatus that});
 
   ResSendStatus crateApiBridgeResSendStatusNew();
 
-  (BigInt, int, (int, int)) crateApiBridgeResSendStatusSendLostAckCount({
-    required ResSendStatus that,
-  });
+  SendStats crateApiBridgeResSendStatusSendStats({required ResSendStatus that});
 
   void crateApiBridgeResTaskAbortHandleAbort({
     required ResTaskAbortHandle that,
@@ -668,7 +664,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "ResRecvStatus_new", argNames: []);
 
   @override
-  ((BigInt, int), (int, int)) crateApiBridgeResRecvStatusTotalRecvAckCount({
+  RecvStats crateApiBridgeResRecvStatusRecvStats({
     required ResRecvStatus that,
   }) {
     return handler.executeSync(
@@ -682,20 +678,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
         },
         codec: SseCodec(
-          decodeSuccessData:
-              sse_decode_record_record_u_64_u_32_record_u_32_u_32,
+          decodeSuccessData: sse_decode_recv_stats,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiBridgeResRecvStatusTotalRecvAckCountConstMeta,
+        constMeta: kCrateApiBridgeResRecvStatusRecvStatsConstMeta,
         argValues: [that],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiBridgeResRecvStatusTotalRecvAckCountConstMeta =>
+  TaskConstMeta get kCrateApiBridgeResRecvStatusRecvStatsConstMeta =>
       const TaskConstMeta(
-        debugName: "ResRecvStatus_total_recv_ack_count",
+        debugName: "ResRecvStatus_recv_stats",
         argNames: ["that"],
       );
 
@@ -723,7 +718,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "ResSendStatus_new", argNames: []);
 
   @override
-  (BigInt, int, (int, int)) crateApiBridgeResSendStatusSendLostAckCount({
+  SendStats crateApiBridgeResSendStatusSendStats({
     required ResSendStatus that,
   }) {
     return handler.executeSync(
@@ -737,19 +732,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15)!;
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_record_u_64_u_32_record_u_32_u_32,
+          decodeSuccessData: sse_decode_send_stats,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiBridgeResSendStatusSendLostAckCountConstMeta,
+        constMeta: kCrateApiBridgeResSendStatusSendStatsConstMeta,
         argValues: [that],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiBridgeResSendStatusSendLostAckCountConstMeta =>
+  TaskConstMeta get kCrateApiBridgeResSendStatusSendStatsConstMeta =>
       const TaskConstMeta(
-        debugName: "ResSendStatus_send_lost_ack_count",
+        debugName: "ResSendStatus_send_stats",
         argNames: ["that"],
       );
 
@@ -1252,6 +1247,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  AckCounter dco_decode_ack_counter(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return AckCounter(
+      cumulative: dco_decode_u_32(arr[0]),
+      selective: dco_decode_u_32(arr[1]),
+    );
+  }
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
@@ -1390,52 +1397,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ((BigInt, int), (int, int))
-  dco_decode_record_record_u_64_u_32_record_u_32_u_32(dynamic raw) {
+  RecvStats dco_decode_recv_stats(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2) {
-      throw Exception('Expected 2 elements, got ${arr.length}');
-    }
-    return (
-      dco_decode_record_u_64_u_32(arr[0]),
-      dco_decode_record_u_32_u_32(arr[1]),
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return RecvStats(
+      total: dco_decode_u_64(arr[0]),
+      duplicate: dco_decode_u_32(arr[1]),
+      ack: dco_decode_ack_counter(arr[2]),
     );
   }
 
   @protected
-  (int, int) dco_decode_record_u_32_u_32(dynamic raw) {
+  SendStats dco_decode_send_stats(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2) {
-      throw Exception('Expected 2 elements, got ${arr.length}');
-    }
-    return (dco_decode_u_32(arr[0]), dco_decode_u_32(arr[1]));
-  }
-
-  @protected
-  (BigInt, int) dco_decode_record_u_64_u_32(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 2) {
-      throw Exception('Expected 2 elements, got ${arr.length}');
-    }
-    return (dco_decode_u_64(arr[0]), dco_decode_u_32(arr[1]));
-  }
-
-  @protected
-  (BigInt, int, (int, int)) dco_decode_record_u_64_u_32_record_u_32_u_32(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 3) {
-      throw Exception('Expected 3 elements, got ${arr.length}');
-    }
-    return (
-      dco_decode_u_64(arr[0]),
-      dco_decode_u_32(arr[1]),
-      dco_decode_record_u_32_u_32(arr[2]),
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return SendStats(
+      sent: dco_decode_u_64(arr[0]),
+      lost: dco_decode_u_32(arr[1]),
+      progress: dco_decode_u_32(arr[2]),
+      ack: dco_decode_ack_counter(arr[3]),
     );
   }
 
@@ -1812,6 +1796,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  AckCounter sse_decode_ack_counter(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    final var_cumulative = sse_decode_u_32(deserializer);
+    final var_selective = sse_decode_u_32(deserializer);
+    return AckCounter(cumulative: var_cumulative, selective: var_selective);
+  }
+
+  @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return sse_decode_u_32(deserializer);
@@ -1944,41 +1936,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ((BigInt, int), (int, int))
-  sse_decode_record_record_u_64_u_32_record_u_32_u_32(
-    SseDeserializer deserializer,
-  ) {
+  RecvStats sse_decode_recv_stats(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    final var_field0 = sse_decode_record_u_64_u_32(deserializer);
-    final var_field1 = sse_decode_record_u_32_u_32(deserializer);
-    return (var_field0, var_field1);
+    final var_total = sse_decode_u_64(deserializer);
+    final var_duplicate = sse_decode_u_32(deserializer);
+    final var_ack = sse_decode_ack_counter(deserializer);
+    return RecvStats(total: var_total, duplicate: var_duplicate, ack: var_ack);
   }
 
   @protected
-  (int, int) sse_decode_record_u_32_u_32(SseDeserializer deserializer) {
+  SendStats sse_decode_send_stats(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    final var_field0 = sse_decode_u_32(deserializer);
-    final var_field1 = sse_decode_u_32(deserializer);
-    return (var_field0, var_field1);
-  }
-
-  @protected
-  (BigInt, int) sse_decode_record_u_64_u_32(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    final var_field0 = sse_decode_u_64(deserializer);
-    final var_field1 = sse_decode_u_32(deserializer);
-    return (var_field0, var_field1);
-  }
-
-  @protected
-  (BigInt, int, (int, int)) sse_decode_record_u_64_u_32_record_u_32_u_32(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    final var_field0 = sse_decode_u_64(deserializer);
-    final var_field1 = sse_decode_u_32(deserializer);
-    final var_field2 = sse_decode_record_u_32_u_32(deserializer);
-    return (var_field0, var_field1, var_field2);
+    final var_sent = sse_decode_u_64(deserializer);
+    final var_lost = sse_decode_u_32(deserializer);
+    final var_progress = sse_decode_u_32(deserializer);
+    final var_ack = sse_decode_ack_counter(deserializer);
+    return SendStats(
+      sent: var_sent,
+      lost: var_lost,
+      progress: var_progress,
+      ack: var_ack,
+    );
   }
 
   @protected
@@ -2393,6 +2371,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_ack_counter(AckCounter self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.cumulative, serializer);
+    sse_encode_u_32(self.selective, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self, serializer);
@@ -2519,41 +2504,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_record_record_u_64_u_32_record_u_32_u_32(
-    ((BigInt, int), (int, int)) self,
-    SseSerializer serializer,
-  ) {
+  void sse_encode_recv_stats(RecvStats self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_record_u_64_u_32(self.$1, serializer);
-    sse_encode_record_u_32_u_32(self.$2, serializer);
+    sse_encode_u_64(self.total, serializer);
+    sse_encode_u_32(self.duplicate, serializer);
+    sse_encode_ack_counter(self.ack, serializer);
   }
 
   @protected
-  void sse_encode_record_u_32_u_32((int, int) self, SseSerializer serializer) {
+  void sse_encode_send_stats(SendStats self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_u_32(self.$1, serializer);
-    sse_encode_u_32(self.$2, serializer);
-  }
-
-  @protected
-  void sse_encode_record_u_64_u_32(
-    (BigInt, int) self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_u_64(self.$1, serializer);
-    sse_encode_u_32(self.$2, serializer);
-  }
-
-  @protected
-  void sse_encode_record_u_64_u_32_record_u_32_u_32(
-    (BigInt, int, (int, int)) self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_u_64(self.$1, serializer);
-    sse_encode_u_32(self.$2, serializer);
-    sse_encode_record_u_32_u_32(self.$3, serializer);
+    sse_encode_u_64(self.sent, serializer);
+    sse_encode_u_32(self.lost, serializer);
+    sse_encode_u_32(self.progress, serializer);
+    sse_encode_ack_counter(self.ack, serializer);
   }
 
   @protected
@@ -2748,8 +2712,8 @@ class ResRecvStatusImpl extends RustOpaque implements ResRecvStatus {
         RustLib.instance.api.rust_arc_decrement_strong_count_ResRecvStatusPtr,
   );
 
-  ((BigInt, int), (int, int)) totalRecvAckCount() => RustLib.instance.api
-      .crateApiBridgeResRecvStatusTotalRecvAckCount(that: this);
+  RecvStats recvStats() =>
+      RustLib.instance.api.crateApiBridgeResRecvStatusRecvStats(that: this);
 }
 
 @sealed
@@ -2771,8 +2735,8 @@ class ResSendStatusImpl extends RustOpaque implements ResSendStatus {
         RustLib.instance.api.rust_arc_decrement_strong_count_ResSendStatusPtr,
   );
 
-  (BigInt, int, (int, int)) sendLostAckCount() => RustLib.instance.api
-      .crateApiBridgeResSendStatusSendLostAckCount(that: this);
+  SendStats sendStats() =>
+      RustLib.instance.api.crateApiBridgeResSendStatusSendStats(that: this);
 }
 
 @sealed

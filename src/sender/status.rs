@@ -1,11 +1,14 @@
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering::Relaxed};
 use std::{fmt, sync::Arc};
 
+use crate::protocol::AckFrame;
 use crate::status::AckCounter;
 
 #[derive(Default)]
 pub struct SendStatus {
     pub ack_counter: AckCounter,
+    progress: AtomicU32,
+
     sent: AtomicU64,
     lost: AtomicU32,
 }
@@ -29,6 +32,15 @@ impl SendStatus {
 
     pub fn lost(&self) -> u32 {
         self.lost.load(Relaxed)
+    }
+
+    pub fn on_ack(&self, ack: &AckFrame) {
+        self.ack_counter.increase(&ack);
+        self.progress.fetch_max(ack.cumulative, Relaxed);
+    }
+
+    pub fn progress(&self) -> u32 {
+        self.progress.load(Relaxed)
     }
 }
 

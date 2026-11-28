@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1135791300;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1046085295;
 
 // Section: executor
 
@@ -561,14 +561,14 @@ fn wire__crate__api__bridge__ResRecvStatus_new_impl(
         },
     )
 }
-fn wire__crate__api__bridge__ResRecvStatus_total_recv_ack_count_impl(
+fn wire__crate__api__bridge__ResRecvStatus_recv_stats_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "ResRecvStatus_total_recv_ack_count",
+            debug_name: "ResRecvStatus_recv_stats",
             port: None,
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
         },
@@ -601,9 +601,9 @@ fn wire__crate__api__bridge__ResRecvStatus_total_recv_ack_count_impl(
                     }
                 }
                 let api_that_guard = api_that_guard.unwrap();
-                let output_ok = Ok::<_, ()>(
-                    crate::api::bridge::ResRecvStatus::total_recv_ack_count(&*api_that_guard),
-                )?;
+                let output_ok = Ok::<_, ()>(crate::api::bridge::ResRecvStatus::recv_stats(
+                    &*api_that_guard,
+                ))?;
                 std::result::Result::Ok(output_ok)
             })())
         },
@@ -638,14 +638,14 @@ fn wire__crate__api__bridge__ResSendStatus_new_impl(
         },
     )
 }
-fn wire__crate__api__bridge__ResSendStatus_send_lost_ack_count_impl(
+fn wire__crate__api__bridge__ResSendStatus_send_stats_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "ResSendStatus_send_lost_ack_count",
+            debug_name: "ResSendStatus_send_stats",
             port: None,
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
         },
@@ -678,9 +678,9 @@ fn wire__crate__api__bridge__ResSendStatus_send_lost_ack_count_impl(
                     }
                 }
                 let api_that_guard = api_that_guard.unwrap();
-                let output_ok = Ok::<_, ()>(
-                    crate::api::bridge::ResSendStatus::send_lost_ack_count(&*api_that_guard),
-                )?;
+                let output_ok = Ok::<_, ()>(crate::api::bridge::ResSendStatus::send_stats(
+                    &*api_that_guard,
+                ))?;
                 std::result::Result::Ok(output_ok)
             })())
         },
@@ -1166,6 +1166,18 @@ impl SseDecode for String {
     }
 }
 
+impl SseDecode for crate::api::bridge::AckCounter {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_cumulative = <u32>::sse_decode(deserializer);
+        let mut var_selective = <u32>::sse_decode(deserializer);
+        return crate::api::bridge::AckCounter {
+            cumulative: var_cumulative,
+            selective: var_selective,
+        };
+    }
+}
+
 impl SseDecode for crate::api::bridge::FileInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1271,40 +1283,33 @@ impl SseDecode for (Server, String, String) {
     }
 }
 
-impl SseDecode for ((u64, u32), (u32, u32)) {
+impl SseDecode for crate::api::bridge::RecvStats {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_field0 = <(u64, u32)>::sse_decode(deserializer);
-        let mut var_field1 = <(u32, u32)>::sse_decode(deserializer);
-        return (var_field0, var_field1);
+        let mut var_total = <u64>::sse_decode(deserializer);
+        let mut var_duplicate = <u32>::sse_decode(deserializer);
+        let mut var_ack = <crate::api::bridge::AckCounter>::sse_decode(deserializer);
+        return crate::api::bridge::RecvStats {
+            total: var_total,
+            duplicate: var_duplicate,
+            ack: var_ack,
+        };
     }
 }
 
-impl SseDecode for (u32, u32) {
+impl SseDecode for crate::api::bridge::SendStats {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_field0 = <u32>::sse_decode(deserializer);
-        let mut var_field1 = <u32>::sse_decode(deserializer);
-        return (var_field0, var_field1);
-    }
-}
-
-impl SseDecode for (u64, u32) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_field0 = <u64>::sse_decode(deserializer);
-        let mut var_field1 = <u32>::sse_decode(deserializer);
-        return (var_field0, var_field1);
-    }
-}
-
-impl SseDecode for (u64, u32, (u32, u32)) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_field0 = <u64>::sse_decode(deserializer);
-        let mut var_field1 = <u32>::sse_decode(deserializer);
-        let mut var_field2 = <(u32, u32)>::sse_decode(deserializer);
-        return (var_field0, var_field1, var_field2);
+        let mut var_sent = <u64>::sse_decode(deserializer);
+        let mut var_lost = <u32>::sse_decode(deserializer);
+        let mut var_progress = <u32>::sse_decode(deserializer);
+        let mut var_ack = <crate::api::bridge::AckCounter>::sse_decode(deserializer);
+        return crate::api::bridge::SendStats {
+            sent: var_sent,
+            lost: var_lost,
+            progress: var_progress,
+            ack: var_ack,
+        };
     }
 }
 
@@ -1451,17 +1456,9 @@ fn pde_ffi_dispatcher_sync_impl(
         10 => wire__crate__api__bridge__ResFile_from_path_impl(ptr, rust_vec_len, data_len),
         11 => wire__crate__api__bridge__ResFile_info_impl(ptr, rust_vec_len, data_len),
         12 => wire__crate__api__bridge__ResRecvStatus_new_impl(ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__bridge__ResRecvStatus_total_recv_ack_count_impl(
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
+        13 => wire__crate__api__bridge__ResRecvStatus_recv_stats_impl(ptr, rust_vec_len, data_len),
         14 => wire__crate__api__bridge__ResSendStatus_new_impl(ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__bridge__ResSendStatus_send_lost_ack_count_impl(
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
+        15 => wire__crate__api__bridge__ResSendStatus_send_stats_impl(ptr, rust_vec_len, data_len),
         16 => wire__crate__api__bridge__ResTaskAbortHandle_abort_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
@@ -1608,6 +1605,27 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<Server>> for Server {
 }
 
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::bridge::AckCounter {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.cumulative.into_into_dart().into_dart(),
+            self.selective.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::bridge::AckCounter
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::bridge::AckCounter>
+    for crate::api::bridge::AckCounter
+{
+    fn into_into_dart(self) -> crate::api::bridge::AckCounter {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::bridge::FileInfo> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -1629,6 +1647,45 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::bridge::FileInfo>>
 {
     fn into_into_dart(self) -> FrbWrapper<crate::api::bridge::FileInfo> {
         self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::bridge::RecvStats {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.total.into_into_dart().into_dart(),
+            self.duplicate.into_into_dart().into_dart(),
+            self.ack.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::bridge::RecvStats {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::bridge::RecvStats>
+    for crate::api::bridge::RecvStats
+{
+    fn into_into_dart(self) -> crate::api::bridge::RecvStats {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::bridge::SendStats {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.sent.into_into_dart().into_dart(),
+            self.lost.into_into_dart().into_dart(),
+            self.progress.into_into_dart().into_dart(),
+            self.ack.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::bridge::SendStats {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::bridge::SendStats>
+    for crate::api::bridge::SendStats
+{
+    fn into_into_dart(self) -> crate::api::bridge::SendStats {
+        self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -1867,6 +1924,14 @@ impl SseEncode for String {
     }
 }
 
+impl SseEncode for crate::api::bridge::AckCounter {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.cumulative, serializer);
+        <u32>::sse_encode(self.selective, serializer);
+    }
+}
+
 impl SseEncode for crate::api::bridge::FileInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1956,36 +2021,22 @@ impl SseEncode for (Server, String, String) {
     }
 }
 
-impl SseEncode for ((u64, u32), (u32, u32)) {
+impl SseEncode for crate::api::bridge::RecvStats {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <(u64, u32)>::sse_encode(self.0, serializer);
-        <(u32, u32)>::sse_encode(self.1, serializer);
+        <u64>::sse_encode(self.total, serializer);
+        <u32>::sse_encode(self.duplicate, serializer);
+        <crate::api::bridge::AckCounter>::sse_encode(self.ack, serializer);
     }
 }
 
-impl SseEncode for (u32, u32) {
+impl SseEncode for crate::api::bridge::SendStats {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <u32>::sse_encode(self.0, serializer);
-        <u32>::sse_encode(self.1, serializer);
-    }
-}
-
-impl SseEncode for (u64, u32) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <u64>::sse_encode(self.0, serializer);
-        <u32>::sse_encode(self.1, serializer);
-    }
-}
-
-impl SseEncode for (u64, u32, (u32, u32)) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <u64>::sse_encode(self.0, serializer);
-        <u32>::sse_encode(self.1, serializer);
-        <(u32, u32)>::sse_encode(self.2, serializer);
+        <u64>::sse_encode(self.sent, serializer);
+        <u32>::sse_encode(self.lost, serializer);
+        <u32>::sse_encode(self.progress, serializer);
+        <crate::api::bridge::AckCounter>::sse_encode(self.ack, serializer);
     }
 }
 
