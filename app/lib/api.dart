@@ -37,6 +37,8 @@ class FormattedFileInfo(final FileInfo fileInfo) {
 
 class FileUpload(final FormattedFileInfo fileInfo) {
   final state = CreateState<UploadState>(UploadPending());
+
+  bool remove() => uploads.update((list) => list.remove(this));
 }
 
 class const Connection(
@@ -47,9 +49,9 @@ class const Connection(
 ) {
   Future disconnect() async {
     try {
-      connections.update((list) {
-        list.removeWhere((connection) => connection.peerAddr == peerAddr);
-      });
+      connections.update(
+        (list) => list.removeWhere((c) => c.peerAddr == peerAddr),
+      );
 
       await endpoint.disconnect();
     } catch (error) {
@@ -91,11 +93,11 @@ class FileDownload(
 ) {
   final status = CreateState<ResRecvStatus?>(null);
 
-  bool removeFromList() => downloads.update((list) => list.remove(this));
+  bool remove() => downloads.update((list) => list.remove(this));
 
   Future reject() async {
     try {
-      removeFromList();
+      remove();
       await request.closeWithoutResponse();
     } catch (error) {
       showErrorSnackBar(error);

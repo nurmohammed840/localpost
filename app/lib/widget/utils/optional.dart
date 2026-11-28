@@ -19,4 +19,9 @@ extension NullableWidget<T> on T? {
     if (value == null) return const SizedBox.shrink();
     return builder(value);
   }
+
+  Widget? map(Widget Function(T value) builder) {
+    final value = this;
+    return value == null ? null : builder(value);
+  }
 }

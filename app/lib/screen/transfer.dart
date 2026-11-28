@@ -3,6 +3,7 @@ import 'package:localpost/api.dart';
 import 'package:localpost/core/signal.dart';
 import 'package:localpost/utils/file_icon.dart';
 import 'package:localpost/widget/appbar.dart';
+import 'package:localpost/widget/utils/optional.dart';
 
 class TransferScreen extends StatelessWidget {
   const new({super.key});
@@ -45,27 +46,37 @@ class TransferScreen extends StatelessWidget {
   );
 }
 
-Watch fileUploadCard(FileUpload item) => item.state.watch(
-  (ctx) => FileCard(
+Watch fileUploadCard(FileUpload item) => item.state.watch((ctx) {
+  final state = item.state.value;
+  return FileCard(
     info: item.fileInfo,
-    color: item.state.value is UploadError
+    color: state is UploadError
         ? Theme.of(ctx).colorScheme.errorContainer
         : null,
 
-    progress: switch (item.state.value) {
+    trailing: (state is UploadError).map(
+      (_) => IconButton(
+        tooltip: 'Remove',
+        icon: const Icon(Icons.close),
+        onPressed: item.remove,
+      ),
+    ),
+
+    progress: switch (state) {
       UploadPending() => const LinearProgressIndicator(minHeight: 3),
       _ => null,
     },
-  ),
-);
+  );
+});
 
-Watch fileDownloadCard(FileDownload item) => item.status.watch(
-  (_) => FileCard(
+Watch fileDownloadCard(FileDownload item) => item.status.watch((_) {
+  final status = item.status.value;
+  return FileCard(
     info: item.fileInfo,
-    trailing: item.status.value == null ? AcceptRejectButtons(req: item) : null,
-    onTap: item.status.value == null ? null : () {},
-  ),
-);
+    trailing: status == null ? AcceptRejectButtons(req: item) : null,
+    onTap: status == null ? null : () {},
+  );
+});
 
 class EmptyHistory extends StatelessWidget {
   const new({super.key});
