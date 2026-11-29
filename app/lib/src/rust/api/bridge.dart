@@ -3,10 +3,10 @@
 
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
+import '../frb_generated.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
-import 'package:localpost/src/rust/frb_generated.dart';
-
 part 'bridge.freezed.dart';
 
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`, `from`, `from`, `from`, `from`
@@ -41,6 +41,12 @@ abstract class ResEndpoint implements RustOpaqueInterface {
   });
 }
 
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResFile>>
+abstract class ResFile implements RustOpaqueInterface {
+  static Future<ResFile> create({required String path}) =>
+      RustLib.instance.api.crateApiBridgeResFileCreate(path: path);
+}
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResFileReader>>
 abstract class ResFileReader implements RustOpaqueInterface {
   static ResFileReader fromFd({
@@ -71,7 +77,11 @@ abstract class ResFileRequest implements RustOpaqueInterface {
   Future<FileInfo> fileInfo();
 
   Future<(ResTaskAbortHandle, ResTask)> receive({
-    required String path,
+    required ResFile file,
+    required ResRecvStatus status,
+  });
+
+  Future<(ResTaskAbortHandle, ResTask)> receiveWithoutSaving({
     required ResRecvStatus status,
   });
 }
@@ -111,9 +121,10 @@ abstract class Server implements RustOpaqueInterface {
 }
 
 class AckCounter {
-  const AckCounter({required this.cumulative, required this.selective});
   final int cumulative;
   final int selective;
+
+  const AckCounter({required this.cumulative, required this.selective});
 
   @override
   int get hashCode => cumulative.hashCode ^ selective.hashCode;
@@ -128,6 +139,12 @@ class AckCounter {
 }
 
 class FileInfo {
+  final TransferID tid;
+  final Uint8List name;
+  final BigInt size;
+  final int frameSize;
+  final BigInt lastModified;
+
   const FileInfo({
     required this.tid,
     required this.name,
@@ -135,11 +152,6 @@ class FileInfo {
     required this.frameSize,
     required this.lastModified,
   });
-  final TransferID tid;
-  final Uint8List name;
-  final BigInt size;
-  final int frameSize;
-  final BigInt lastModified;
 
   int numOfFrames() =>
       RustLib.instance.api.crateApiBridgeFileInfoNumOfFrames(that: this);
@@ -165,14 +177,15 @@ class FileInfo {
 }
 
 class RecvStats {
+  final AckCounter ack;
+  final BigInt total;
+  final int duplicate;
+
   const RecvStats({
     required this.ack,
     required this.total,
     required this.duplicate,
   });
-  final AckCounter ack;
-  final BigInt total;
-  final int duplicate;
 
   @override
   int get hashCode => ack.hashCode ^ total.hashCode ^ duplicate.hashCode;
@@ -196,16 +209,17 @@ sealed class SendError with _$SendError implements FrbException {
 }
 
 class SendStats {
+  final AckCounter ack;
+  final int progress;
+  final BigInt sent;
+  final int lost;
+
   const SendStats({
     required this.ack,
     required this.progress,
     required this.sent,
     required this.lost,
   });
-  final AckCounter ack;
-  final int progress;
-  final BigInt sent;
-  final int lost;
 
   @override
   int get hashCode =>
@@ -223,6 +237,13 @@ class SendStats {
 }
 
 class SystemInfo {
+  final String osName;
+  final String osVersion;
+  final String osType;
+  final String architecture;
+  final String hostname;
+  final int port;
+
   const SystemInfo({
     required this.osName,
     required this.osVersion,
@@ -231,12 +252,6 @@ class SystemInfo {
     required this.hostname,
     required this.port,
   });
-  final String osName;
-  final String osVersion;
-  final String osType;
-  final String architecture;
-  final String hostname;
-  final int port;
 
   @override
   int get hashCode =>
@@ -261,9 +276,10 @@ class SystemInfo {
 }
 
 class TransferID {
-  const TransferID({required this.udpPort, this.id});
   final int udpPort;
   final int? id;
+
+  const TransferID({required this.udpPort, this.id});
 
   @override
   int get hashCode => udpPort.hashCode ^ id.hashCode;

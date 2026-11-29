@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1515714449;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1320818714;
 
 // Section: executor
 
@@ -496,7 +496,7 @@ fn wire__crate__api__bridge__ResFileRequest_receive_impl(
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_that = <ResFileRequest>::sse_decode(&mut deserializer);
-            let api_path = <String>::sse_decode(&mut deserializer);
+            let api_file = <ResFile>::sse_decode(&mut deserializer);
             let api_status = <RustOpaqueMoi<
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResRecvStatus>,
             >>::sse_decode(&mut deserializer);
@@ -522,9 +522,101 @@ fn wire__crate__api__bridge__ResFileRequest_receive_impl(
                         let api_status_guard = api_status_guard.unwrap();
                         let output_ok = crate::api::bridge::ResFileRequest::receive(
                             api_that,
-                            api_path,
+                            api_file,
                             &*api_status_guard,
                         )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__bridge__ResFileRequest_receive_without_saving_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "ResFileRequest_receive_without_saving",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <ResFileRequest>::sse_decode(&mut deserializer);
+            let api_status = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResRecvStatus>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let mut api_status_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_status,
+                                    0,
+                                    false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => api_status_guard = Some(api_status.lockable_decode_sync_ref()),
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_status_guard = api_status_guard.unwrap();
+                        let output_ok = crate::api::bridge::ResFileRequest::receive_without_saving(
+                            api_that,
+                            &*api_status_guard,
+                        )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__bridge__ResFile_create_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "ResFile_create",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::bridge::ResFile::create(api_path)?;
                         std::result::Result::Ok(output_ok)
                     })(),
                 )
@@ -961,6 +1053,9 @@ flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
     flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResEndpoint>
 );
 flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
+    flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResFile>
+);
+flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
     flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResFileReader>
 );
 flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
@@ -1007,6 +1102,16 @@ impl SseDecode for ResEndpoint {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <RustOpaqueMoi<
             flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResEndpoint>,
+        >>::sse_decode(deserializer);
+        return flutter_rust_bridge::for_generated::rust_auto_opaque_decode_owned(inner);
+    }
+}
+
+impl SseDecode for ResFile {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <RustOpaqueMoi<
+            flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResFile>,
         >>::sse_decode(deserializer);
         return flutter_rust_bridge::for_generated::rust_auto_opaque_decode_owned(inner);
     }
@@ -1095,6 +1200,14 @@ impl SseDecode
 impl SseDecode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResEndpoint>>
 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <usize>::sse_decode(deserializer);
+        return decode_rust_opaque_moi(inner);
+    }
+}
+
+impl SseDecode for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResFile>> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <usize>::sse_decode(deserializer);
@@ -1485,11 +1598,18 @@ fn pde_ffi_dispatcher_primary_impl(
         11 => {
             wire__crate__api__bridge__ResFileRequest_receive_impl(port, ptr, rust_vec_len, data_len)
         }
-        17 => wire__crate__api__bridge__ResTask_wait_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__bridge__Server_bind_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__bridge__Server_run_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__bridge__init_app_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__bridge__pick_file_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__bridge__ResFileRequest_receive_without_saving_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        13 => wire__crate__api__bridge__ResFile_create_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__bridge__ResTask_wait_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__bridge__Server_bind_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__bridge__Server_run_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__bridge__init_app_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__bridge__pick_file_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1505,12 +1625,12 @@ fn pde_ffi_dispatcher_sync_impl(
         6 => wire__crate__api__bridge__ResFileReader_from_fd_impl(ptr, rust_vec_len, data_len),
         7 => wire__crate__api__bridge__ResFileReader_from_path_impl(ptr, rust_vec_len, data_len),
         8 => wire__crate__api__bridge__ResFileReader_info_impl(ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__bridge__ResRecvStatus_new_impl(ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__bridge__ResRecvStatus_read_impl(ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__bridge__ResSendStatus_new_impl(ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__bridge__ResSendStatus_read_impl(ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__bridge__ResTaskAbortHandle_abort_impl(ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__bridge__file_info_num_of_frames_impl(ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__bridge__ResRecvStatus_new_impl(ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__bridge__ResRecvStatus_read_impl(ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__bridge__ResSendStatus_new_impl(ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__bridge__ResSendStatus_read_impl(ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__bridge__ResTaskAbortHandle_abort_impl(ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__bridge__file_info_num_of_frames_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1543,6 +1663,21 @@ impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<
 
 impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<ResEndpoint>> for ResEndpoint {
     fn into_into_dart(self) -> FrbWrapper<ResEndpoint> {
+        self.into()
+    }
+}
+
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<ResFile> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self.0)
+            .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<ResFile> {}
+
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<ResFile>> for ResFile {
+    fn into_into_dart(self) -> FrbWrapper<ResFile> {
         self.into()
     }
 }
@@ -1829,6 +1964,13 @@ impl SseEncode for ResEndpoint {
     }
 }
 
+impl SseEncode for ResFile {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResFile>>>::sse_encode(flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self), serializer);
+    }
+}
+
 impl SseEncode for ResFileReader {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1892,6 +2034,15 @@ impl SseEncode
 impl SseEncode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResEndpoint>>
 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        let (ptr, size) = self.sse_encode_raw();
+        <usize>::sse_encode(ptr, serializer);
+        <i32>::sse_encode(size, serializer);
+    }
+}
+
+impl SseEncode for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResFile>> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         let (ptr, size) = self.sse_encode_raw();
@@ -2248,6 +2399,20 @@ mod io {
         ptr: *const std::ffi::c_void,
     ) {
         MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResEndpoint>>::decrement_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_localpost_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerResFile(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResFile>>::increment_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_localpost_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerResFile(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResFile>>::decrement_strong_count(ptr as _);
     }
 
     #[unsafe(no_mangle)]

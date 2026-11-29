@@ -1,6 +1,6 @@
 use std::{fs::File, path::PathBuf, sync::Arc, time::Duration};
 
-use crate::{frb_generated::StreamSink, resource::Res, runtime::*};
+use crate::{file::NoopFile, frb_generated::StreamSink, resource::Res, runtime::*};
 use deps::anyhow::{Error, Result};
 use flutter_rust_bridge::frb;
 use localpost::{
@@ -202,17 +202,26 @@ impl ResFileRequest {
 
     pub fn receive(
         self,
-        path: String,
+        file: ResFile,
         status: &ResRecvStatus,
     ) -> Result<(ResTaskAbortHandle, ResTask)> {
         let status = status.inner.clone();
+        let task = run(async move || self.req.arc_inner()?.receive(file.inner, status).await)?;
 
-        let file = File::options()
-            .truncate(false)
-            .create(true)
-            .write(true)
-            .open(path)?;
+        Ok((
+            ResTaskAbortHandle {
+                handle: task.abort_handle(),
+            },
+            ResTask { task },
+        ))
+    }
 
+    pub fn receive_without_saving(
+        self,
+        status: &ResRecvStatus,
+    ) -> Result<(ResTaskAbortHandle, ResTask)> {
+        let file = NoopFile::default();
+        let status = status.inner.clone();
         let task = run(async move || self.req.arc_inner()?.receive(file, status).await)?;
 
         Ok((
@@ -225,6 +234,23 @@ impl ResFileRequest {
 
     pub fn close_without_response(self) -> Result<()> {
         run(async move || self.req.arc_inner()?.close_without_response().await)
+    }
+}
+
+#[frb(opaque)]
+pub struct ResFile {
+    inner: File,
+}
+
+impl ResFile {
+    pub fn create(path: String) -> Result<Self> {
+        let inner = File::options()
+            .truncate(false)
+            .create(true)
+            .write(true)
+            .open(path)?;
+
+        Ok(Self { inner })
     }
 }
 
