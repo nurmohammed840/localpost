@@ -80,12 +80,16 @@ class FileDownload(final FormattedFileInfo info, final ResFileRequest request) {
 
     final status = ResRecvStatus();
     try {
-      // request.receive(path: path, status: status);
+      final (_, task) = await request.receiveWithoutSaving(status: status);
 
       timer = Timer.periodic(
         const Duration(seconds: 1),
         (_) => STATS.set(status.read()),
       );
+
+      await task.wait();
+    } catch (error) {
+      showErrorSnackBar(error);
     } finally {
       timer?.cancel();
       status.dispose();
