@@ -24,6 +24,8 @@ use std::{
 };
 use yamux::Mode;
 
+pub type Task<R = ()> = nio::JoinHandle<Result<R>>;
+
 pub fn create_udp_socket(local_addr: SocketAddr) -> Result<UdpSocket> {
     let socket = std::net::UdpSocket::bind((local_addr.ip(), 0))?;
     let socket = UdpSocket::try_from(socket)?;
@@ -129,7 +131,7 @@ impl Endpoint {
         reader: FileReader<File>,
         mut file_info: FileInfo,
         status: Arc<SendStatus>,
-    ) -> Result<nio::JoinHandle<Result<()>>> {
+    ) -> Result<Task> {
         let stream = self.endpoint.create_stream().await?;
 
         let sender = create_udp_socket(self.local_addr)?;
@@ -235,7 +237,7 @@ impl FileRequest {
         self,
         file: impl Write + Seek + Send + 'static,
         status: Arc<RecvStatus>,
-    ) -> Result<()> {
+    ) -> Result<Task> {
         let mut file_info = self.file_info().await?.clone();
         let receiver = Rc::new(create_udp_socket(self.local_addr)?);
         let sender_socket_addr = (self.peer_addr.ip(), file_info.tid.udp_port);
@@ -251,7 +253,7 @@ impl FileRequest {
         let task = nio::spawn_local(async { receiver.init_receive(status).await });
 
         send_signal.await??;
-        task.await?
+        Ok(task)
     }
 
     pub async fn close_without_response(self) -> Result<()> {

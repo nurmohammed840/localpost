@@ -5,7 +5,7 @@ use deps::anyhow::{Error, Result};
 use flutter_rust_bridge::frb;
 use localpost::{
     deps,
-    endpoint::{self, Connection, Endpoint, FileRequest, Listener},
+    endpoint::{self, Connection, Endpoint, FileRequest, Listener, Task},
     file::FileReader,
     receiver::RecvStatus,
     sender::SendStatus,
@@ -151,7 +151,7 @@ impl ResEndpoint {
 
     pub fn send_file(
         &self,
-        file: ResFile,
+        file: ResFileReader,
         status: &ResSendStatus,
     ) -> Result<(ResTaskAbortHandle, ResTask), SendError> {
         let status = status.inner.clone();
@@ -190,12 +190,51 @@ impl ResEndpoint {
 }
 
 #[frb(opaque)]
-pub struct ResFile {
+pub struct ResFileRequest {
+    req: Arc<Res<FileRequest>>,
+}
+
+impl ResFileRequest {
+    pub fn file_info(&self) -> Result<FileInfo> {
+        let req = self.req.clone();
+        run(async move || req.file_info().await)
+    }
+
+    pub fn receive(
+        self,
+        path: String,
+        status: &ResRecvStatus,
+    ) -> Result<(ResTaskAbortHandle, ResTask)> {
+        let status = status.inner.clone();
+
+        let file = File::options()
+            .truncate(false)
+            .create(true)
+            .write(true)
+            .open(path)?;
+
+        let task = run(async move || self.req.arc_inner()?.receive(file, status).await)?;
+
+        Ok((
+            ResTaskAbortHandle {
+                handle: task.abort_handle(),
+            },
+            ResTask { task },
+        ))
+    }
+
+    pub fn close_without_response(self) -> Result<()> {
+        run(async move || self.req.arc_inner()?.close_without_response().await)
+    }
+}
+
+#[frb(opaque)]
+pub struct ResFileReader {
     reader: FileReader<File>,
     file_info: FileInfo,
 }
 
-impl ResFile {
+impl ResFileReader {
     #[frb(sync)]
     pub fn from_fd(fd: i32, name: String, frame_size: u16) -> Result<Self> {
         use std::io::{Seek, SeekFrom};
@@ -221,34 +260,6 @@ impl ResFile {
     #[frb(sync)]
     pub fn info(&self) -> FileInfo {
         self.file_info.clone()
-    }
-}
-
-#[frb(opaque)]
-pub struct ResFileRequest {
-    req: Arc<Res<FileRequest>>,
-}
-
-impl ResFileRequest {
-    pub fn file_info(&self) -> Result<FileInfo> {
-        let req = self.req.clone();
-        run(async move || req.file_info().await)
-    }
-
-    pub fn receive(self, path: String, status: &ResRecvStatus) -> Result<()> {
-        let status = status.inner.clone();
-
-        let file = File::options()
-            .truncate(false)
-            .create(true)
-            .write(true)
-            .open(path)?;
-
-        run(async move || self.req.arc_inner()?.receive(file, status).await)
-    }
-
-    pub fn close_without_response(self) -> Result<()> {
-        run(async move || self.req.arc_inner()?.close_without_response().await)
     }
 }
 
@@ -342,7 +353,7 @@ impl ResTaskAbortHandle {
 
 #[frb(opaque)]
 pub struct ResTask {
-    task: nio::JoinHandle<Result<()>>,
+    task: Task,
 }
 
 impl ResTask {

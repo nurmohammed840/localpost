@@ -70,6 +70,8 @@ class FileDownload(final FormattedFileInfo info, final ResFileRequest request) {
       await request.closeWithoutResponse();
     } catch (error) {
       showErrorSnackBar(error);
+    } finally {
+      request.dispose();
     }
   }
 
@@ -78,6 +80,8 @@ class FileDownload(final FormattedFileInfo info, final ResFileRequest request) {
 
     final status = ResRecvStatus();
     try {
+      // request.receive(path: path, status: status);
+
       timer = Timer.periodic(
         const Duration(seconds: 1),
         (_) => STATS.set(status.read()),
@@ -85,6 +89,7 @@ class FileDownload(final FormattedFileInfo info, final ResFileRequest request) {
     } finally {
       timer?.cancel();
       status.dispose();
+      request.dispose();
     }
   }
 }
@@ -251,14 +256,14 @@ void acceptRequests(Connection endpoint) {
 
 // -----------------------------------------------
 
-Future<ResFile?> _pickResFile() async {
+Future<ResFileReader?> _pickResFile() async {
   const frameSize = 1500 - (20 + 8);
 
   if (Platform.isAndroid) {
     final picked = await AndroidFilePicker.pickFile();
     if (picked == null) return null;
 
-    return ResFile.fromFd(
+    return ResFileReader.fromFd(
       fd: picked.fd,
       name: picked.name,
       frameSize: frameSize,
@@ -267,5 +272,5 @@ Future<ResFile?> _pickResFile() async {
 
   final path = await pickFile();
   if (path == null) return null;
-  return ResFile.fromPath(path: path, frameSize: frameSize);
+  return ResFileReader.fromPath(path: path, frameSize: frameSize);
 }

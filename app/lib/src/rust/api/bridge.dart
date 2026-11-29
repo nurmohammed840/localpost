@@ -36,28 +36,30 @@ abstract class ResEndpoint implements RustOpaqueInterface {
   );
 
   Future<(ResTaskAbortHandle, ResTask)> sendFile({
-    required ResFile file,
+    required ResFileReader file,
     required ResSendStatus status,
   });
 }
 
-// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResFile>>
-abstract class ResFile implements RustOpaqueInterface {
-  static ResFile fromFd({
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResFileReader>>
+abstract class ResFileReader implements RustOpaqueInterface {
+  static ResFileReader fromFd({
     required int fd,
     required String name,
     required int frameSize,
-  }) => RustLib.instance.api.crateApiBridgeResFileFromFd(
+  }) => RustLib.instance.api.crateApiBridgeResFileReaderFromFd(
     fd: fd,
     name: name,
     frameSize: frameSize,
   );
 
-  static ResFile fromPath({required String path, required int frameSize}) =>
-      RustLib.instance.api.crateApiBridgeResFileFromPath(
-        path: path,
-        frameSize: frameSize,
-      );
+  static ResFileReader fromPath({
+    required String path,
+    required int frameSize,
+  }) => RustLib.instance.api.crateApiBridgeResFileReaderFromPath(
+    path: path,
+    frameSize: frameSize,
+  );
 
   FileInfo info();
 }
@@ -68,7 +70,10 @@ abstract class ResFileRequest implements RustOpaqueInterface {
 
   Future<FileInfo> fileInfo();
 
-  Future<void> receive({required String path, required ResRecvStatus status});
+  Future<(ResTaskAbortHandle, ResTask)> receive({
+    required String path,
+    required ResRecvStatus status,
+  });
 }
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResRecvStatus>>
