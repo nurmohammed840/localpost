@@ -40,8 +40,7 @@ class FileUpload(final FormattedFileInfo info) {
   double? get progress {
     final stats = STATS.value;
     if (stats == null) return null;
-
-    final total = info.frameCount.toInt();
+    final total = info.frameCount;
     return total == 0 ? 0.0 : stats.progress / total;
   }
 

@@ -133,7 +133,7 @@ class FileInfo {
   final int frameSize;
   final BigInt lastModified;
 
-  BigInt numOfFrames() =>
+  int numOfFrames() =>
       RustLib.instance.api.crateApiBridgeFileInfoNumOfFrames(that: this);
 
   @override

@@ -148,7 +148,7 @@ abstract class RustLibApi extends BaseApi {
     required Server that,
   });
 
-  BigInt crateApiBridgeFileInfoNumOfFrames({required FileInfo that});
+  int crateApiBridgeFileInfoNumOfFrames({required FileInfo that});
 
   Future<void> crateApiBridgeInitApp();
 
@@ -875,7 +875,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "Server_run", argNames: ["that", "sink"]);
 
   @override
-  BigInt crateApiBridgeFileInfoNumOfFrames({required FileInfo that}) {
+  int crateApiBridgeFileInfoNumOfFrames({required FileInfo that}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
@@ -884,7 +884,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20)!;
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_u_64,
+          decodeSuccessData: sse_decode_u_32,
           decodeErrorData: null,
         ),
         constMeta: kCrateApiBridgeFileInfoNumOfFramesConstMeta,

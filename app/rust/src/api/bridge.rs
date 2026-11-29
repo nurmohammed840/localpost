@@ -43,7 +43,7 @@ pub struct _FileInfo {
 #[frb(external)]
 impl FileInfo {
     #[frb(sync)]
-    pub fn num_of_frames(&self) -> u64 {}
+    pub fn num_of_frames(&self) -> u32 {}
 }
 
 pub struct AckCounter {

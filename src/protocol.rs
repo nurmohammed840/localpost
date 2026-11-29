@@ -36,7 +36,7 @@ impl FileInfo {
         self.size
             .div_ceil(self.frame_size as u64)
             .try_into()
-            .unwrap()
+            .unwrap_or_default()
     }
 }
 
