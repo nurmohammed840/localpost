@@ -46,7 +46,7 @@ class TransferScreen extends StatelessWidget {
   );
 }
 
-Watch fileUploadCard(FileUpload item) => item.signal.watch((ctx) {
+Watch fileUploadCard(FileUpload item) => item.ERROR.watch((ctx) {
   final error = item.ERROR.value;
 
   return FileCard(
@@ -61,9 +61,9 @@ Watch fileUploadCard(FileUpload item) => item.signal.watch((ctx) {
       ),
     ),
 
-    progress: item.progress.isNull
-        ? const LinearProgressIndicator(minHeight: 3)
-        : LinearProgressIndicator(minHeight: 3, value: item.progress),
+    progress: item.STATS.watch(
+      (_) => LinearProgressIndicator(minHeight: 3, value: item.progress),
+    ),
   );
 });
 

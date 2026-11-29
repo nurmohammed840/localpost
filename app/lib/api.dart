@@ -37,8 +37,6 @@ class FileUpload(final FormattedFileInfo info) {
   final ERROR = CreateState<String?>(null);
   final STATS = CreateState<SendStats?>(null);
 
-  late final Listenable signal = .merge([ERROR, STATS]);
-
   double? get progress {
     final stats = STATS.value;
     if (stats == null) return null;
