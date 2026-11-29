@@ -37,14 +37,56 @@ class FileUpload(final FormattedFileInfo info) {
   final ERROR = CreateState<String?>(null);
   final STATS = CreateState<SendStats?>(null);
 
+  bool remove() => UPLOADS.update((list) => list.remove(this));
+
   double? get progress {
     final stats = STATS.value;
     if (stats == null) return null;
     final total = info.frameCount;
     return total == 0 ? 0.0 : stats.progress / total;
   }
+}
 
-  bool remove() => UPLOADS.update((list) => list.remove(this));
+class FileDownload(final FormattedFileInfo info, final ResFileRequest request) {
+  final ERROR = CreateState<String?>(null);
+  final STATS = CreateState<RecvStats?>(null);
+
+  late final Listenable signal = .merge([ERROR, STATS]);
+
+  bool remove() => DOWNLOADS.update((list) => list.remove(this));
+
+  double? get progress {
+    final stats = STATS.value;
+    if (stats == null) return null;
+
+    final total = info.frameCount;
+    final received = stats.total.toInt() - stats.duplicate;
+    return total == 0 ? 0.0 : received / total;
+  }
+
+  Future reject() async {
+    try {
+      remove();
+      await request.closeWithoutResponse();
+    } catch (error) {
+      showErrorSnackBar(error);
+    }
+  }
+
+  Future accept() async {
+    Timer? timer;
+
+    final status = ResRecvStatus();
+    try {
+      timer = Timer.periodic(
+        const Duration(seconds: 1),
+        (_) => STATS.set(status.read()),
+      );
+    } finally {
+      timer?.cancel();
+      status.dispose();
+    }
+  }
 }
 
 class const Connection(
@@ -68,9 +110,10 @@ class const Connection(
   }
 
   Future sendFile() async {
-    final status = ResSendStatus();
     FileUpload? upload;
     Timer? timer;
+
+    final status = ResSendStatus();
 
     try {
       final file = await _pickResFile();
@@ -100,31 +143,8 @@ class const Connection(
       showErrorSnackBar(error);
     } finally {
       timer?.cancel();
+      status.dispose();
     }
-  }
-}
-
-class FileDownload(
-  final FormattedFileInfo fileInfo,
-  final ResFileRequest request,
-) {
-  final STATUS = CreateState<ResRecvStatus?>(null);
-
-  bool remove() => DOWNLOADS.update((list) => list.remove(this));
-
-  Future reject() async {
-    try {
-      remove();
-      await request.closeWithoutResponse();
-    } catch (error) {
-      showErrorSnackBar(error);
-    }
-  }
-
-  Future accept() async {
-    final recvStatus = ResRecvStatus();
-    STATUS.set(recvStatus);
-    // request.receive(path: "path", status: recvStatus);
   }
 }
 

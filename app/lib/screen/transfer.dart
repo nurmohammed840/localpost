@@ -52,7 +52,6 @@ Watch fileUploadCard(FileUpload item) => item.ERROR.watch((ctx) {
   return FileCard(
     info: item.info,
     color: error.map((_) => Theme.of(ctx).colorScheme.errorContainer),
-
     trailing: error.map(
       (_) => IconButton(
         tooltip: 'Remove',
@@ -67,12 +66,18 @@ Watch fileUploadCard(FileUpload item) => item.ERROR.watch((ctx) {
   );
 });
 
-Watch fileDownloadCard(FileDownload item) => item.STATUS.watch((_) {
-  final status = item.STATUS.value;
+Watch fileDownloadCard(FileDownload item) => item.signal.watch((ctx) {
+  final error = item.ERROR.value;
+  final stats = item.STATS.value;
+
   return FileCard(
-    info: item.fileInfo,
-    trailing: status.isNull.then(() => AcceptRejectButtons(req: item)),
-    onTap: status.isNotNull.thenUse(() {}),
+    info: item.info,
+    color: error.map((_) => Theme.of(ctx).colorScheme.errorContainer),
+    trailing: stats.isNull.then(() => AcceptRejectButtons(req: item)),
+    onTap: stats.isNotNull.thenUse(() {}),
+    progress: item.progress.mapWidget(
+      (value) => LinearProgressIndicator(minHeight: 3, value: value),
+    ),
   );
 });
 
