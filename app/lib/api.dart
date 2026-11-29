@@ -88,12 +88,16 @@ class const Connection(
       );
 
       await task.wait();
-    } catch (error) {
-      if (upload != null) {
-        upload.ERROR.set(formatErrorMessage(error));
-      } else {
-        showErrorSnackBar(error);
+    } on SendError catch (error) {
+      switch (error) {
+        case SendError_Canceled():
+          upload?.remove();
+
+        case SendError_Other(:final field0):
+          upload?.ERROR.set(field0);
       }
+    } catch (error) {
+      showErrorSnackBar(error);
     } finally {
       timer?.cancel();
     }

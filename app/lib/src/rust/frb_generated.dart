@@ -421,7 +421,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         codec: SseCodec(
           decodeSuccessData:
               sse_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_task_abort_handle_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_task,
-          decodeErrorData: sse_decode_AnyhowException,
+          decodeErrorData: sse_decode_send_error,
         ),
         constMeta: kCrateApiBridgeResEndpointSendFileConstMeta,
         argValues: [that, file, status],
@@ -1434,6 +1434,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SendError dco_decode_send_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return const SendError_Canceled();
+      case 1:
+        return SendError_Other(dco_decode_String(raw[1]));
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
   SendStats dco_decode_send_stats(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1972,6 +1985,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     final var_total = sse_decode_u_64(deserializer);
     final var_duplicate = sse_decode_u_32(deserializer);
     return RecvStats(ack: var_ack, total: var_total, duplicate: var_duplicate);
+  }
+
+  @protected
+  SendError sse_decode_send_error(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    final tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return const SendError_Canceled();
+      case 1:
+        final var_field0 = sse_decode_String(deserializer);
+        return SendError_Other(var_field0);
+      default:
+        throw UnimplementedError('');
+    }
   }
 
   @protected
@@ -2548,6 +2577,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_ack_counter(self.ack, serializer);
     sse_encode_u_64(self.total, serializer);
     sse_encode_u_32(self.duplicate, serializer);
+  }
+
+  @protected
+  void sse_encode_send_error(SendError self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case SendError_Canceled():
+        sse_encode_i_32(0, serializer);
+      case SendError_Other(field0: final field0):
+        sse_encode_i_32(1, serializer);
+        sse_encode_String(field0, serializer);
+    }
   }
 
   @protected

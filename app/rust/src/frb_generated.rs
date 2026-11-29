@@ -232,40 +232,36 @@ fn wire__crate__api__bridge__ResEndpoint_send_file_impl(
             >>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
-                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
-                    (move || {
-                        let mut api_that_guard = None;
-                        let mut api_status_guard = None;
-                        let decode_indices_ =
-                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
-                                vec![
-                                    flutter_rust_bridge::for_generated::LockableOrderInfo::new(
-                                        &api_that, 0, false,
-                                    ),
-                                    flutter_rust_bridge::for_generated::LockableOrderInfo::new(
-                                        &api_status,
-                                        1,
-                                        false,
-                                    ),
-                                ],
-                            );
-                        for i in decode_indices_ {
-                            match i {
-                                0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
-                                1 => api_status_guard = Some(api_status.lockable_decode_sync_ref()),
-                                _ => unreachable!(),
-                            }
+                transform_result_sse::<_, crate::api::bridge::SendError>((move || {
+                    let mut api_that_guard = None;
+                    let mut api_status_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_status,
+                                1,
+                                false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            1 => api_status_guard = Some(api_status.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
                         }
-                        let api_that_guard = api_that_guard.unwrap();
-                        let api_status_guard = api_status_guard.unwrap();
-                        let output_ok = crate::api::bridge::ResEndpoint::send_file(
-                            &*api_that_guard,
-                            api_file,
-                            &*api_status_guard,
-                        )?;
-                        std::result::Result::Ok(output_ok)
-                    })(),
-                )
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let api_status_guard = api_status_guard.unwrap();
+                    let output_ok = crate::api::bridge::ResEndpoint::send_file(
+                        &*api_that_guard,
+                        api_file,
+                        &*api_status_guard,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
             }
         },
     )
@@ -1326,6 +1322,25 @@ impl SseDecode for crate::api::bridge::RecvStats {
     }
 }
 
+impl SseDecode for crate::api::bridge::SendError {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                return crate::api::bridge::SendError::Canceled;
+            }
+            1 => {
+                let mut var_field0 = <String>::sse_decode(deserializer);
+                return crate::api::bridge::SendError::Other(var_field0);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
 impl SseDecode for crate::api::bridge::SendStats {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1699,6 +1714,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::bridge::RecvStats>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::bridge::SendError {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::api::bridge::SendError::Canceled => [0.into_dart()].into_dart(),
+            crate::api::bridge::SendError::Other(field0) => {
+                [1.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::bridge::SendError {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::bridge::SendError>
+    for crate::api::bridge::SendError
+{
+    fn into_into_dart(self) -> crate::api::bridge::SendError {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::bridge::SendStats {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -2057,6 +2094,24 @@ impl SseEncode for crate::api::bridge::RecvStats {
         <crate::api::bridge::AckCounter>::sse_encode(self.ack, serializer);
         <u64>::sse_encode(self.total, serializer);
         <u32>::sse_encode(self.duplicate, serializer);
+    }
+}
+
+impl SseEncode for crate::api::bridge::SendError {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::bridge::SendError::Canceled => {
+                <i32>::sse_encode(0, serializer);
+            }
+            crate::api::bridge::SendError::Other(field0) => {
+                <i32>::sse_encode(1, serializer);
+                <String>::sse_encode(field0, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
     }
 }
 

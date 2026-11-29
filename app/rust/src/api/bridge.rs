@@ -1,11 +1,11 @@
 use std::{fs::File, path::PathBuf, sync::Arc, time::Duration};
 
 use crate::{frb_generated::StreamSink, resource::Res, runtime::*};
-use deps::anyhow::Result;
+use deps::anyhow::{Error, Result};
 use flutter_rust_bridge::frb;
 use localpost::{
     deps,
-    endpoint::{Connection, Endpoint, FileRequest, Listener},
+    endpoint::{self, Connection, Endpoint, FileRequest, Listener},
     file::FileReader,
     receiver::RecvStatus,
     sender::SendStatus,
@@ -62,6 +62,11 @@ pub struct RecvStats {
     pub ack: AckCounter,
     pub total: u64,
     pub duplicate: u32,
+}
+
+pub enum SendError {
+    Canceled,
+    Other(String),
 }
 
 #[frb(init)]
@@ -148,10 +153,11 @@ impl ResEndpoint {
         &self,
         file: ResFile,
         status: &ResSendStatus,
-    ) -> Result<(ResTaskAbortHandle, ResTask)> {
+    ) -> Result<(ResTaskAbortHandle, ResTask), SendError> {
         let status = status.inner.clone();
         let endpoint = self.endpoint.clone();
-        let task = run(async move || endpoint.send(file.reader, file.file_info, status).await)?;
+        let task = run(async move || endpoint.send(file.reader, file.file_info, status).await)
+            .map_err(SendError::from)?;
 
         Ok((
             ResTaskAbortHandle {
@@ -357,6 +363,8 @@ impl From<&status::AckCounter> for AckCounter {
     }
 }
 
+// ---
+
 impl From<Listener> for Server {
     fn from(value: Listener) -> Self {
         Self {
@@ -383,6 +391,17 @@ impl From<FileRequest> for ResFileRequest {
     fn from(req: FileRequest) -> Self {
         Self {
             req: Arc::new(Res::from(req)),
+        }
+    }
+}
+
+// ---
+
+impl From<Error> for SendError {
+    fn from(e: Error) -> Self {
+        match e.downcast::<endpoint::error::Canceled>() {
+            Ok(_) => Self::Canceled,
+            Err(e) => Self::Other(e.to_string()),
         }
     }
 }

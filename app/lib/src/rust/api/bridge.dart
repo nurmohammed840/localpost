@@ -4,9 +4,12 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 import 'package:localpost/src/rust/frb_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`, `from`, `from`, `from`
+part 'bridge.freezed.dart';
+
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`, `from`, `from`, `from`, `from`
 
 Future<String?> pickFile({String? fromDir}) =>
     RustLib.instance.api.crateApiBridgePickFile(fromDir: fromDir);
@@ -177,6 +180,14 @@ class RecvStats {
           ack == other.ack &&
           total == other.total &&
           duplicate == other.duplicate;
+}
+
+@freezed
+sealed class SendError with _$SendError implements FrbException {
+  const SendError._();
+
+  const factory SendError.canceled() = SendError_Canceled;
+  const factory SendError.other(String field0) = SendError_Other;
 }
 
 class SendStats {

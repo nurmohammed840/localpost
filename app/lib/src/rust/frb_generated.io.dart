@@ -269,6 +269,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RecvStats dco_decode_recv_stats(dynamic raw);
 
   @protected
+  SendError dco_decode_send_error(dynamic raw);
+
+  @protected
   SendStats dco_decode_send_stats(dynamic raw);
 
   @protected
@@ -507,6 +510,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RecvStats sse_decode_recv_stats(SseDeserializer deserializer);
+
+  @protected
+  SendError sse_decode_send_error(SseDeserializer deserializer);
 
   @protected
   SendStats sse_decode_send_stats(SseDeserializer deserializer);
@@ -789,6 +795,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_recv_stats(RecvStats self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_send_error(SendError self, SseSerializer serializer);
 
   @protected
   void sse_encode_send_stats(SendStats self, SseSerializer serializer);
