@@ -39,7 +39,7 @@ pub struct Listener {
 
 impl Listener {
     pub async fn listen(addr: impl ToSocketAddrs) -> Result<Self> {
-        Ok(Listener {
+        Ok(Self {
             tcp: TcpListener::bind(addr).await?,
         })
     }
@@ -77,14 +77,14 @@ pub struct Endpoint {
 }
 
 impl Endpoint {
-    pub async fn open(addr: impl ToSocketAddrs, port: u16) -> Result<(Endpoint, SystemInfo)> {
+    pub async fn open(addr: impl ToSocketAddrs, port: u16) -> Result<(Self, SystemInfo)> {
         let mut stream = TcpStream::connect(addr).await?;
 
         handshake::send_hello(&mut stream, port).await?;
         let hello = handshake::read_hello(&mut stream).await?;
 
         Ok((
-            Endpoint {
+            Self {
                 local_addr: stream.local_addr()?,
                 peer_addr: stream.peer_addr()?,
                 endpoint: mux::Endpoint::client(stream),
@@ -98,7 +98,7 @@ impl Endpoint {
         addr: impl ToSocketAddrs + Debug,
         duration: Duration,
         port: u16,
-    ) -> Result<(Endpoint, SystemInfo)> {
+    ) -> Result<(Self, SystemInfo)> {
         match nio::timeout(duration, Self::open(&addr, port)).await {
             None => bail!("Connection to {addr:?} timed out after {duration:?}"),
             Some(conn) => conn,
@@ -166,7 +166,7 @@ impl Endpoint {
         }
     }
 
-    pub fn peer_addr(&self) -> SocketAddr {
+    pub const fn peer_addr(&self) -> SocketAddr {
         self.peer_addr
     }
 }
@@ -180,7 +180,7 @@ async fn send_file_info(file_info: &FileInfo, stream: mux::Stream) -> Result<Tra
                 .map(io::Error::kind)
                 .is_some_and(|kind| kind == ErrorKind::UnexpectedEof) =>
         {
-            return Err(error::Canceled.into());
+            Err(error::Canceled.into())
         }
         res => res,
     }
@@ -279,7 +279,7 @@ async fn wait_for_signal(sender: &UdpSocket, random_id: u32) -> Result<()> {
     }
 
     if tid.id != Some(random_id) {
-        bail!("received unexpected transfer ID from {addr}",);
+        bail!("received unexpected transfer ID from {addr}");
     }
 
     sender.socket.connect(addr).await?;

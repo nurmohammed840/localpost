@@ -20,7 +20,8 @@ pub struct Stream {
 }
 
 impl Stream {
-    pub fn new(io: yamux::Stream) -> Self {
+    #[must_use]
+    pub const fn new(io: yamux::Stream) -> Self {
         Self {
             io: RefCell::new(io),
         }
@@ -105,14 +106,14 @@ impl Endpoint {
     where
         S: AsyncRead + AsyncWrite + Unpin + 'static,
     {
-        Endpoint::new(io, Mode::Server)
+        Self::new(io, Mode::Server)
     }
 
     pub fn client<S>(io: S) -> Self
     where
         S: AsyncRead + AsyncWrite + Unpin + 'static,
     {
-        Endpoint::new(io, Mode::Client)
+        Self::new(io, Mode::Client)
     }
 
     pub async fn create_stream(&self) -> Result<Stream> {
@@ -142,9 +143,9 @@ impl Endpoint {
     }
 }
 
-/// [yamux] does not support concurrent calls to poll_new_outbound and poll_next_inbound from different tasks.
+/// [yamux] does not support concurrent calls to `poll_new_outbound` and `poll_next_inbound` from different tasks.
 ///
-/// See: https://github.com/libp2p/rust-yamux/issues/237
+/// See: <https://github.com/libp2p/rust-yamux/issues/237>
 async fn drive<S>(
     mut conn: Connection<S>,
     mut open_rx: mpsc::UnboundedReceiver<OpenReply>,

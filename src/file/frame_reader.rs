@@ -11,7 +11,7 @@ impl<T> FrameReader<T>
 where
     T: Seek + Read,
 {
-    pub fn new(reader: FileReader<T>) -> Self {
+    pub const fn new(reader: FileReader<T>) -> Self {
         Self {
             next_frame_no: 0,
             reader,

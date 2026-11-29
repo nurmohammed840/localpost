@@ -11,6 +11,7 @@ pub struct RttEstimator {
 impl RttEstimator {
     pub const GRANULARITY: Duration = Duration::from_millis(1);
 
+    #[must_use]
     pub fn new(rtt: Duration) -> Self {
         Self {
             srtt: rtt,
@@ -19,11 +20,13 @@ impl RttEstimator {
         }
     }
 
-    pub fn rttvar(&self) -> Duration {
+    #[must_use]
+    pub const fn rttvar(&self) -> Duration {
         self.rttvar
     }
 
-    pub fn srtt(&self) -> Duration {
+    #[must_use]
+    pub const fn srtt(&self) -> Duration {
         self.srtt
     }
 
@@ -39,6 +42,7 @@ impl RttEstimator {
         self.srtt = (self.srtt * 7 + rtt) / 8;
     }
 
+    #[must_use]
     pub fn rto(&self) -> Duration {
         self.srtt + (self.rttvar * 4).max(Self::GRANULARITY)
     }

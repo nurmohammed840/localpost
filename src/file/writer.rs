@@ -2,7 +2,11 @@ use crate::{
     file::utils::write_all_vectored,
     protocol::{DataFrame, DataFrameLike},
 };
-use std::{fs::File, io::*, path::Path};
+use std::{
+    fs::File,
+    io::{IoSlice, Result, Seek, SeekFrom, Write},
+    path::Path,
+};
 
 struct Chunk {
     offset: u64,
@@ -24,12 +28,12 @@ impl FileWriter<File> {
             .write(true)
             .open(path)?;
 
-        Ok(FileWriter::new(file, frame_size))
+        Ok(Self::new(file, frame_size))
     }
 }
 
 impl<T: Write + Seek> FileWriter<T> {
-    pub fn new(file: T, frame_size: u16) -> Self {
+    pub const fn new(file: T, frame_size: u16) -> Self {
         Self {
             file,
             frame_size,
@@ -38,11 +42,11 @@ impl<T: Write + Seek> FileWriter<T> {
         }
     }
 
-    pub fn frame_size(&self) -> u16 {
+    pub const fn frame_size(&self) -> u16 {
         self.frame_size
     }
 
-    pub fn total_bytes(&self) -> usize {
+    pub const fn total_bytes(&self) -> usize {
         self.total_bytes
     }
 
@@ -50,7 +54,7 @@ impl<T: Write + Seek> FileWriter<T> {
         assert!(frame.data().len() <= self.frame_size as usize);
 
         let chunk = Chunk {
-            offset: frame.no() as u64 * self.frame_size as u64,
+            offset: u64::from(frame.no()) * u64::from(self.frame_size),
             frame,
         };
 

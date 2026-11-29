@@ -1,6 +1,6 @@
 use std::io::{self, IoSlice, Result, Write};
 
-/// Copied from [std::io::Write::write_all_vectored]
+/// Copied from [`std::io::Write::write_all_vectored`]
 pub fn write_all_vectored<T: Write>(this: &mut T, mut bufs: &mut [IoSlice<'_>]) -> Result<()> {
     IoSlice::advance_slices(&mut bufs, 0);
     while !bufs.is_empty() {

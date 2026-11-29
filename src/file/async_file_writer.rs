@@ -17,7 +17,7 @@ impl AsyncFileWriter {
         let (tx, rx) = flume::bounded(cap);
 
         let task = move || {
-            for frame in rx.iter() {
+            for frame in &rx {
                 file.write(frame);
 
                 if file.total_bytes() >= flush_threshold {

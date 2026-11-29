@@ -8,7 +8,7 @@ pub fn advertise() -> Result<()> {
     let socket = UdpSocket::bind(("0.0.0.0", PORT))?;
     socket.join_multicast_v4(&MULTICAST_ADDR, &Ipv4Addr::UNSPECIFIED)?;
 
-    println!("Listening on {}:{}", MULTICAST_ADDR, PORT);
+    println!("Listening on {MULTICAST_ADDR}:{PORT}");
 
     let mut buffer = [0u8; 1024];
 
@@ -17,7 +17,7 @@ pub fn advertise() -> Result<()> {
         let message = &buffer[..size];
 
         if message.starts_with(b"HELLO?") {
-            println!("sender: {:#?}", sender);
+            println!("sender: {sender:#?}");
         }
     }
 }

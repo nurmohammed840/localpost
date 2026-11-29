@@ -12,7 +12,8 @@ pub struct TransferID {
 }
 
 impl TransferID {
-    pub fn new(udp_port: u16) -> Self {
+    #[must_use]
+    pub const fn new(udp_port: u16) -> Self {
         Self { udp_port, id: None }
     }
 }
@@ -32,9 +33,10 @@ pub struct FileInfo {
 }
 
 impl FileInfo {
+    #[must_use]
     pub fn num_of_frames(&self) -> u32 {
         self.size
-            .div_ceil(self.frame_size as u64)
+            .div_ceil(u64::from(self.frame_size))
             .try_into()
             .unwrap_or_default()
     }
@@ -51,6 +53,7 @@ pub struct Hello {
 }
 
 impl Hello {
+    #[must_use]
     pub fn message(port: u16) -> Self {
         Self {
             protocol: "localpost".into(),
@@ -93,9 +96,10 @@ pub struct SystemInfo {
 }
 
 impl SystemInfo {
+    #[must_use]
     pub fn new(port: u16) -> Self {
         use sysinfo::System;
-        SystemInfo {
+        Self {
             os_name: System::name().unwrap_or_default(),
             os_version: System::os_version().unwrap_or_default(),
             os_type: SYS::OS.to_string(),
@@ -142,6 +146,7 @@ impl AsRef<[u8]> for DataFrame {
 }
 
 impl DataFrame {
+    #[must_use]
     pub fn new(no: u32, data: &[u8]) -> Self {
         let mut buf = Vec::with_capacity(4 + data.len());
         buf.extend_from_slice(&no.to_le_bytes());
@@ -160,7 +165,7 @@ impl DataFrame {
     }
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct AckFrame {
     pub cumulative: u32,
     pub bitset: Box<[u8]>,
@@ -186,10 +191,12 @@ impl AckFrame {
     ///
     /// For example: If frames arrive in the order `2, 1, 4, 0, 5`
     /// Then cumulative length is `3`, Since frames `0, 1, 2` have been received.
-    pub fn cumulative_len(&self) -> u32 {
+    #[must_use]
+    pub const fn cumulative_len(&self) -> u32 {
         self.cumulative
     }
 
+    #[must_use]
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut buf = Vec::with_capacity(4 + self.bitset.len());
         buf.extend_from_slice(&self.cumulative.to_le_bytes());
@@ -221,11 +228,12 @@ pub enum FrameType {
 }
 
 impl FrameType {
-    pub fn is_fin_ack(&self) -> bool {
+    #[must_use]
+    pub const fn is_fin_ack(&self) -> bool {
         matches!(self, Self::FinAck)
     }
 
-    fn code(&self) -> u8 {
+    const fn code(&self) -> u8 {
         match self {
             Self::Abort(_) => 1,
             Self::FinAck => 2,
@@ -237,7 +245,7 @@ impl FrameType {
 
     pub fn to_bytes(&self) -> Result<Vec<u8>> {
         let size = match self {
-            FrameType::Abort(msg) => msg.len(),
+            Self::Abort(msg) => msg.len(),
             _ => 0,
         };
 
@@ -247,10 +255,10 @@ impl FrameType {
         buf.push(self.code());
 
         match self {
-            FrameType::Abort(msg) => buf.extend_from_slice(msg.as_bytes()),
-            FrameType::SignalReady(tid) => tid.encode(&mut buf)?,
+            Self::Abort(msg) => buf.extend_from_slice(msg.as_bytes()),
+            Self::SignalReady(tid) => tid.encode(&mut buf)?,
             _ => {}
-        };
+        }
 
         Ok(buf)
     }
@@ -294,7 +302,7 @@ impl fmt::Display for FrameType {
 fn format_protocol_version(num: u8) -> String {
     let major = num / 10;
     let minor = num % 10;
-    format!("{}.{}", major, minor)
+    format!("{major}.{minor}")
 }
 
 #[cfg(test)]

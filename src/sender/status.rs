@@ -14,6 +14,7 @@ pub struct SendStatus {
 }
 
 impl SendStatus {
+    #[must_use]
     pub fn new() -> Arc<Self> {
         Default::default()
     }
@@ -35,7 +36,7 @@ impl SendStatus {
     }
 
     pub fn on_ack(&self, ack: &AckFrame) {
-        self.ack_counter.increase(&ack);
+        self.ack_counter.increase(ack);
         self.progress.fetch_max(ack.cumulative, Relaxed);
     }
 

@@ -84,11 +84,14 @@ where
         let socket = self.socket;
 
         let frame = match result {
-            Ok(_) => FrameType::FinAck,
-            Err(ref err) => match err.is::<FrameType>() {
-                true => FrameType::AckError,
-                false => FrameType::Abort(err.to_string()),
-            },
+            Ok(()) => FrameType::FinAck,
+            Err(ref err) => {
+                if err.is::<FrameType>() {
+                    FrameType::AckError
+                } else {
+                    FrameType::Abort(err.to_string())
+                }
+            }
         };
 
         nio::spawn_local(async move { Self::send_fin_frame(socket, &frame.to_bytes()?).await });

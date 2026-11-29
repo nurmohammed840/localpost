@@ -15,7 +15,7 @@ impl<S> FrameDecoder<S>
 where
     S: AsyncRead + Unpin,
 {
-    pub fn new(stream: S) -> Self {
+    pub const fn new(stream: S) -> Self {
         Self {
             max_frame_size: MAX_FRAME_SIZE,
             stream,
@@ -53,7 +53,7 @@ impl<S> FrameEncoder<S>
 where
     S: AsyncWrite + Unpin,
 {
-    pub fn new(stream: S) -> Self {
+    pub const fn new(stream: S) -> Self {
         Self { stream }
     }
 
