@@ -49,7 +49,7 @@ class TransferScreen extends StatelessWidget {
 Watch fileUploadCard(FileUpload item) => item.STATE.watch((ctx) {
   final state = item.STATE.value;
   return FileCard(
-    info: item.fileInfo,
+    info: item.info,
     color: (state is UploadError).then(
       () => Theme.of(ctx).colorScheme.errorContainer,
     ),
@@ -64,7 +64,11 @@ Watch fileUploadCard(FileUpload item) => item.STATE.watch((ctx) {
 
     progress: switch (state) {
       UploadPending() => const LinearProgressIndicator(minHeight: 3),
-      _ => null,
+      _ => item.STATS.watch(
+        (_) => item.progress.mapWidget(
+          (progress) => LinearProgressIndicator(minHeight: 3, value: progress),
+        ),
+      ),
     },
   );
 });

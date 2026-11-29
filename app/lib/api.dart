@@ -1,5 +1,6 @@
 // ignore_for_file: non_constant_identifier_names
 
+import 'dart:async';
 import 'dart:convert' show utf8;
 import 'dart:io' show Platform;
 
@@ -9,6 +10,7 @@ import 'package:localpost/dialog/error_snackbar.dart';
 import 'package:localpost/os/android_file_picker.dart';
 import 'package:localpost/src/rust/api/bridge.dart';
 import 'package:localpost/utils/format.dart';
+import 'package:localpost/widget/utils/optional.dart';
 
 final SERVER_STATE = CreateState<ServerState>(ServerLoading());
 final CONNECTIONS = CreateState<List<Connection>>([]);
@@ -18,7 +20,6 @@ final DOWNLOADS = CreateState<List<FileDownload>>([]);
 // dart format off
 sealed class UploadState {}
 class UploadPending extends UploadState {}
-class UploadStatus(final ResSendStatus status) extends UploadState {}
 class UploadError(final String message) extends UploadState {}
 // dart format on
 
@@ -31,14 +32,20 @@ class ServerAddr(final String addr, final String qr) extends ServerState {
 }
 // dart format on
 
-class FormattedFileInfo(final FileInfo fileInfo) {
-  final fileName = utf8.decode(fileInfo.name, allowMalformed: true);
-  final lastModified = formatDate(fileInfo.lastModified);
-  final size = formatBytes(fileInfo.size);
+class FormattedFileInfo(final FileInfo info) {
+  final fileName = utf8.decode(info.name, allowMalformed: true);
+  final lastModified = formatDate(info.lastModified);
+  final size = formatBytes(info.size);
+
+  final frameCount = info.numOfFrames();
 }
 
-class FileUpload(final FormattedFileInfo fileInfo) {
+class FileUpload(final FormattedFileInfo info) {
   final STATE = CreateState<UploadState>(UploadPending());
+  final STATS = CreateState<SendStats?>(null);
+
+  double? get progress =>
+      STATS.value?.progress.map((c) => c / info.frameCount.toInt());
 
   bool remove() => UPLOADS.update((list) => list.remove(this));
 }
@@ -66,6 +73,7 @@ class const Connection(
   Future sendFile() async {
     final status = ResSendStatus();
     FileUpload? upload;
+    Timer? timer;
 
     try {
       final file = await _pickResFile();
@@ -76,7 +84,11 @@ class const Connection(
       UPLOADS.update((list) => list.add(upload!));
 
       final (_, task) = await endpoint.sendFile(file: file, status: status);
-      upload.STATE.set(UploadStatus(status));
+
+      timer = Timer.periodic(
+        const Duration(seconds: 1),
+        (_) => upload!.STATS.set(status.read()),
+      );
 
       await task.wait();
     } catch (error) {
@@ -85,6 +97,8 @@ class const Connection(
       } else {
         showErrorSnackBar(error);
       }
+    } finally {
+      timer?.cancel();
     }
   }
 }

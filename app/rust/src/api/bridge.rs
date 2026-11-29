@@ -40,6 +40,12 @@ pub struct _FileInfo {
     pub last_modified: u64,
 }
 
+#[frb(external)]
+impl FileInfo {
+    #[frb(sync)]
+    pub fn num_of_frames(&self) -> u64 {}
+}
+
 pub struct AckCounter {
     pub cumulative: u32,
     pub selective: u32,
@@ -253,7 +259,7 @@ impl ResSendStatus {
     }
 
     #[frb(sync)]
-    pub fn send_stats(&self) -> SendStats {
+    pub fn read(&self) -> SendStats {
         SendStats {
             ack: (&self.inner.ack_counter).into(),
             progress: self.inner.progress(),
@@ -277,7 +283,7 @@ impl ResRecvStatus {
     }
 
     #[frb(sync)]
-    pub fn recv_stats(&self) -> RecvStats {
+    pub fn read(&self) -> RecvStats {
         let (total, duplicate) = self.inner.total_and_duplicate_count();
         RecvStats {
             ack: (&self.inner.ack_counter).into(),

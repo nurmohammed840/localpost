@@ -215,6 +215,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AckCounter dco_decode_ack_counter(dynamic raw);
 
   @protected
+  FileInfo dco_decode_box_autoadd_file_info(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
@@ -450,6 +453,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AckCounter sse_decode_ack_counter(SseDeserializer deserializer);
+
+  @protected
+  FileInfo sse_decode_box_autoadd_file_info(SseDeserializer deserializer);
 
   @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
@@ -718,6 +724,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_ack_counter(AckCounter self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_file_info(
+    FileInfo self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);

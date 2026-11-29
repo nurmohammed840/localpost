@@ -73,7 +73,7 @@ abstract class ResRecvStatus implements RustOpaqueInterface {
   factory ResRecvStatus() =>
       RustLib.instance.api.crateApiBridgeResRecvStatusNew();
 
-  RecvStats recvStats();
+  RecvStats read();
 }
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResSendStatus>>
@@ -81,7 +81,7 @@ abstract class ResSendStatus implements RustOpaqueInterface {
   factory ResSendStatus() =>
       RustLib.instance.api.crateApiBridgeResSendStatusNew();
 
-  SendStats sendStats();
+  SendStats read();
 }
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResTask>>
@@ -133,6 +133,9 @@ class FileInfo {
   final int frameSize;
   final BigInt lastModified;
 
+  BigInt numOfFrames() =>
+      RustLib.instance.api.crateApiBridgeFileInfoNumOfFrames(that: this);
+
   @override
   int get hashCode =>
       tid.hashCode ^
@@ -155,52 +158,52 @@ class FileInfo {
 
 class RecvStats {
   const RecvStats({
+    required this.ack,
     required this.total,
     required this.duplicate,
-    required this.ack,
   });
+  final AckCounter ack;
   final BigInt total;
   final int duplicate;
-  final AckCounter ack;
 
   @override
-  int get hashCode => total.hashCode ^ duplicate.hashCode ^ ack.hashCode;
+  int get hashCode => ack.hashCode ^ total.hashCode ^ duplicate.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is RecvStats &&
           runtimeType == other.runtimeType &&
+          ack == other.ack &&
           total == other.total &&
-          duplicate == other.duplicate &&
-          ack == other.ack;
+          duplicate == other.duplicate;
 }
 
 class SendStats {
   const SendStats({
+    required this.ack,
+    required this.progress,
     required this.sent,
     required this.lost,
-    required this.progress,
-    required this.ack,
   });
+  final AckCounter ack;
+  final int progress;
   final BigInt sent;
   final int lost;
-  final int progress;
-  final AckCounter ack;
 
   @override
   int get hashCode =>
-      sent.hashCode ^ lost.hashCode ^ progress.hashCode ^ ack.hashCode;
+      ack.hashCode ^ progress.hashCode ^ sent.hashCode ^ lost.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is SendStats &&
           runtimeType == other.runtimeType &&
-          sent == other.sent &&
-          lost == other.lost &&
+          ack == other.ack &&
           progress == other.progress &&
-          ack == other.ack;
+          sent == other.sent &&
+          lost == other.lost;
 }
 
 class SystemInfo {
