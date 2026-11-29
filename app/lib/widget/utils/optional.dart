@@ -31,6 +31,10 @@ extension OptionExt<T> on T? {
   }
 }
 
+extension NonOptionMap<T extends Object> on T {
+  Never map(Never f) => throw UnsupportedError('map needs a nullable receiver');
+}
+
 extension BoolExt on bool {
   T? then<T>(T Function() f) => this ? f() : null;
   T? thenUse<T>(T value) => this ? value : null;

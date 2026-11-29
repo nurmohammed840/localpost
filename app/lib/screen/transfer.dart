@@ -46,30 +46,24 @@ class TransferScreen extends StatelessWidget {
   );
 }
 
-Watch fileUploadCard(FileUpload item) => item.STATE.watch((ctx) {
-  final state = item.STATE.value;
+Watch fileUploadCard(FileUpload item) => item.signal.watch((ctx) {
+  final error = item.ERROR.value;
+
   return FileCard(
     info: item.info,
-    color: (state is UploadError).then(
-      () => Theme.of(ctx).colorScheme.errorContainer,
-    ),
+    color: error.map((_) => Theme.of(ctx).colorScheme.errorContainer),
 
-    trailing: (state is UploadError).then(
-      () => IconButton(
+    trailing: error.map(
+      (_) => IconButton(
         tooltip: 'Remove',
         icon: const Icon(Icons.close),
         onPressed: item.remove,
       ),
     ),
 
-    progress: switch (state) {
-      UploadPending() => const LinearProgressIndicator(minHeight: 3),
-      _ => item.STATS.watch(
-        (_) => item.progress.mapWidget(
-          (progress) => LinearProgressIndicator(minHeight: 3, value: progress),
-        ),
-      ),
-    },
+    progress: item.progress.isNull
+        ? const LinearProgressIndicator(minHeight: 3)
+        : LinearProgressIndicator(minHeight: 3, value: item.progress),
   );
 });
 

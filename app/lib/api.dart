@@ -10,18 +10,11 @@ import 'package:localpost/dialog/error_snackbar.dart';
 import 'package:localpost/os/android_file_picker.dart';
 import 'package:localpost/src/rust/api/bridge.dart';
 import 'package:localpost/utils/format.dart';
-import 'package:localpost/widget/utils/optional.dart';
 
 final SERVER_STATE = CreateState<ServerState>(ServerLoading());
 final CONNECTIONS = CreateState<List<Connection>>([]);
 final UPLOADS = CreateState<List<FileUpload>>([]);
 final DOWNLOADS = CreateState<List<FileDownload>>([]);
-
-// dart format off
-sealed class UploadState {}
-class UploadPending extends UploadState {}
-class UploadError(final String message) extends UploadState {}
-// dart format on
 
 // dart format off
 sealed class ServerState {}
@@ -41,11 +34,18 @@ class FormattedFileInfo(final FileInfo info) {
 }
 
 class FileUpload(final FormattedFileInfo info) {
-  final STATE = CreateState<UploadState>(UploadPending());
+  final ERROR = CreateState<String?>(null);
   final STATS = CreateState<SendStats?>(null);
 
-  double? get progress =>
-      STATS.value?.progress.map((c) => c / info.frameCount.toInt());
+  late final Listenable signal = .merge([ERROR, STATS]);
+
+  double? get progress {
+    final stats = STATS.value;
+    if (stats == null) return null;
+
+    final total = info.frameCount.toInt();
+    return total == 0 ? 0.0 : stats.progress / total;
+  }
 
   bool remove() => UPLOADS.update((list) => list.remove(this));
 }
@@ -93,7 +93,7 @@ class const Connection(
       await task.wait();
     } catch (error) {
       if (upload != null) {
-        upload.STATE.set(UploadError(formatErrorMessage(error)));
+        upload.ERROR.set(formatErrorMessage(error));
       } else {
         showErrorSnackBar(error);
       }
