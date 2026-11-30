@@ -4,6 +4,7 @@ import 'package:localpost/core/signal.dart';
 import 'package:localpost/core/widget/optional.dart';
 import 'package:localpost/page/details.dart';
 import 'package:localpost/widget/appbar.dart';
+import 'package:localpost/widget/table.dart';
 
 class TransferScreen extends StatelessWidget {
   const new({super.key});
@@ -89,17 +90,34 @@ Watch fileDownloadCard(FileDownload item) => item.STATE.watch((ctx) {
     trailing: (state is TransferPending).then(
       () => AcceptRejectButtons(req: item),
     ),
+    progress: progress,
     onTap: (state is TransferStarted).thenUse(() {
       Navigator.push(
         ctx,
-        MaterialPageRoute(
-          builder: (_) => Details(info: item.info, progress: progress),
-        ),
+        MaterialPageRoute(builder: (_) => FileDownloadDetails(item, progress)),
       );
     }),
-    progress: progress,
   );
 });
+
+class FileDownloadDetails extends StatelessWidget {
+  const new(this.item, this.progress, {super.key});
+
+  final Widget progress;
+  final FileDownload item;
+
+  @override
+  Widget build(_) => Details(
+    info: item.info,
+    progress: progress,
+    child: Column(
+      children: [
+        const Center(child: TableHeader("Download Status")),
+        CustomTable([tableRow("From", fmtPeerInfo(item.peerInfo))]),
+      ],
+    ),
+  );
+}
 
 class EmptyHistory extends StatelessWidget {
   const new({super.key});

@@ -48,7 +48,7 @@ class FormattedFileInfo(final FileInfo info) {
   late final icon = fileIcon(fileName);
 }
 
-class FileUpload(final FormattedFileInfo info) {
+class FileUpload(final FormattedFileInfo info, final SystemInfo peerInfo) {
   final STATE = CreateState<TransferState>(TransferPending());
   final STATS = CreateState<SendStats?>(null);
 
@@ -66,7 +66,11 @@ class FileUpload(final FormattedFileInfo info) {
   }
 }
 
-class FileDownload(final FormattedFileInfo info, final ResFileRequest request) {
+class FileDownload(
+  final FormattedFileInfo info,
+  final ResFileRequest request,
+  final SystemInfo peerInfo,
+) {
   final STATE = CreateState<TransferState>(TransferPending());
   final STATS = CreateState<RecvStats?>(null);
 
@@ -153,7 +157,7 @@ class const Connection(
       final file = await _pickResFile();
       if (file == null) return;
 
-      upload = FileUpload(FormattedFileInfo(file.info()));
+      upload = FileUpload(FormattedFileInfo(file.info()), systemInfo);
 
       UPLOADS.update((list) => list.add(upload!));
 
@@ -275,7 +279,9 @@ void acceptRequests(Connection endpoint) {
       try {
         final info = await request.fileInfo();
         DOWNLOADS.update((list) {
-          list.add(FileDownload(FormattedFileInfo(info), request));
+          list.add(
+            FileDownload(FormattedFileInfo(info), request, endpoint.systemInfo),
+          );
         });
       } catch (error) {
         showErrorSnackBar(error);
@@ -285,6 +291,11 @@ void acceptRequests(Connection endpoint) {
 }
 
 // -----------------------------------------------
+
+String fmtPeerInfo(SystemInfo info) {
+  return "${info.hostname} • ${info.osType} (${info.osName} ${info.osVersion})";
+}
+
 
 Future<ResFileReader?> _pickResFile() async {
   const frameSize = 1500 - (20 + 8);
