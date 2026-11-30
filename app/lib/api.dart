@@ -26,6 +26,19 @@ class ServerAddr(final String addr, final String qr) extends ServerState {
 }
 // dart format on
 
+// dart format off
+sealed class TransferState {}
+class TransferPending() extends TransferState {}
+class TransferStarted({ required final DateTime start, final DateTime? end }) extends TransferState {
+  new now(): this(start: .now());
+  
+  bool get isDone => end != null;
+  Duration? get duration => end?.difference(start);
+  TransferStarted complete() => TransferStarted(start: start, end: DateTime.now());
+}
+class TransferError(final String message) extends TransferState {}
+// dart format on
+
 class FormattedFileInfo(final FileInfo info) {
   final fileName = utf8.decode(info.name, allowMalformed: true);
   final lastModified = formatDate(info.lastModified);
@@ -36,7 +49,7 @@ class FormattedFileInfo(final FileInfo info) {
 }
 
 class FileUpload(final FormattedFileInfo info) {
-  final ERROR = CreateState<String?>(null);
+  final STATE = CreateState<TransferState>(TransferPending());
   final STATS = CreateState<SendStats?>(null);
 
   bool remove() => UPLOADS.update((list) => list.remove(this));
@@ -44,16 +57,18 @@ class FileUpload(final FormattedFileInfo info) {
   double? get progress {
     final stats = STATS.value;
     if (stats == null) return null;
+
     final total = info.frameCount;
-    return total == 0 ? 0.0 : stats.progress / total;
+    if (total == 0) return 0.0;
+
+    final received = stats.progress;
+    return received / total;
   }
 }
 
 class FileDownload(final FormattedFileInfo info, final ResFileRequest request) {
-  final ERROR = CreateState<String?>(null);
+  final STATE = CreateState<TransferState>(TransferPending());
   final STATS = CreateState<RecvStats?>(null);
-
-  late final Listenable signal = .merge([ERROR, STATS]);
 
   bool remove() => DOWNLOADS.update((list) => list.remove(this));
 
@@ -62,8 +77,12 @@ class FileDownload(final FormattedFileInfo info, final ResFileRequest request) {
     if (stats == null) return null;
 
     final total = info.frameCount;
+    if (total == 0) return 0.0;
+
     final received = stats.total.toInt() - stats.duplicate;
-    return total == 0 ? 0.0 : received / total;
+    if (received >= total) return null;
+
+    return received / total;
   }
 
   Future reject() async {
@@ -86,13 +105,15 @@ class FileDownload(final FormattedFileInfo info, final ResFileRequest request) {
     try {
       final (_, task) = await request.receiveWithoutSaving(status: status);
 
+      setStats();
       timer = Timer.periodic(const Duration(seconds: 1), (_) => setStats());
 
-      setStats();
+      final stated = TransferStarted.now();
+      STATE.set(stated);
       await task.wait();
-      setStats();
+      STATE.set(stated.complete());
     } catch (error) {
-      showErrorSnackBar(error);
+      STATE.set(TransferError(formatErrorMessage(error)));
     } finally {
       timer?.cancel();
       status.dispose();
@@ -138,18 +159,20 @@ class const Connection(
 
       final (_, task) = await endpoint.sendFile(file: file, status: status);
 
+      setStats();
       timer = Timer.periodic(const Duration(seconds: 1), (_) => setStats());
 
-      setStats();
+      final stated = TransferStarted.now();
+      upload.STATE.set(stated);
       await task.wait();
-      setStats();
+      upload.STATE.set(stated.complete());
     } on SendError catch (error) {
       switch (error) {
         case SendError_Canceled():
           upload?.remove();
 
         case SendError_Other(:final field0):
-          upload?.ERROR.set(field0);
+          upload?.STATE.set(TransferError(field0));
       }
     } catch (error) {
       showErrorSnackBar(error);

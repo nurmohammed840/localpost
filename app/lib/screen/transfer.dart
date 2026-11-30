@@ -46,43 +46,58 @@ class TransferScreen extends StatelessWidget {
   );
 }
 
-Watch fileUploadCard(FileUpload item) => item.ERROR.watch((ctx) {
-  final error = item.ERROR.value;
+Watch fileUploadCard(FileUpload item) => item.STATE.watch((ctx) {
+  final state = item.STATE.value;
 
   return FileCard(
     info: item.info,
-    color: error.map((_) => Theme.of(ctx).colorScheme.errorContainer),
-    trailing: error.map(
-      (_) => IconButton(
+    color: (state is TransferError).then(
+      () => Theme.of(ctx).colorScheme.errorContainer,
+    ),
+    trailing: (state is TransferError).then(
+      () => IconButton(
         tooltip: 'Remove',
         icon: const Icon(Icons.close),
         onPressed: item.remove,
       ),
     ),
 
-    progress: item.STATS.watch(
-      (_) => LinearProgressIndicator(minHeight: 3, value: item.progress),
-    ),
+    progress: item.STATS.watch((_) {
+      if (state is TransferStarted && state.isDone) {
+        return const SizedBox.shrink();
+      }
+      return LinearProgressIndicator(minHeight: 3, value: item.progress);
+    }),
   );
 });
 
-Watch fileDownloadCard(FileDownload item) => item.signal.watch((ctx) {
-  final error = item.ERROR.value;
-  final stats = item.STATS.value;
+Watch fileDownloadCard(FileDownload item) => item.STATE.watch((ctx) {
+  final state = item.STATE.value;
+
+  final progress = item.STATS.watch((_) {
+    if (state is TransferStarted && state.isDone || item.progress.isNull) {
+      return const SizedBox.shrink();
+    }
+    return LinearProgressIndicator(minHeight: 3, value: item.progress);
+  });
 
   return FileCard(
     info: item.info,
-    color: error.map((_) => Theme.of(ctx).colorScheme.errorContainer),
-    trailing: stats.isNull.then(() => AcceptRejectButtons(req: item)),
-    onTap: stats.isNotNull.thenUse(() {
+    color: (state is TransferError).then(
+      () => Theme.of(ctx).colorScheme.errorContainer,
+    ),
+    trailing: (state is TransferPending).then(
+      () => AcceptRejectButtons(req: item),
+    ),
+    onTap: (state is TransferStarted).thenUse(() {
       Navigator.push(
         ctx,
-        MaterialPageRoute(builder: (_) => Details(info: item.info)),
+        MaterialPageRoute(
+          builder: (_) => Details(info: item.info, progress: progress),
+        ),
       );
     }),
-    progress: item.progress.mapWidget(
-      (value) => LinearProgressIndicator(minHeight: 3, value: value),
-    ),
+    progress: progress,
   );
 });
 

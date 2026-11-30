@@ -3,9 +3,10 @@ import 'package:localpost/api.dart';
 import 'package:localpost/widget/table.dart';
 
 class Details extends StatelessWidget {
-  const new({super.key, required this.info});
+  const new({super.key, required this.info, required this.progress});
 
   final FormattedFileInfo info;
+  final Widget progress;
 
   @override
   Widget build(ctx) => Scaffold(
@@ -18,17 +19,15 @@ class Details extends StatelessWidget {
         title: Text(info.fileName, maxLines: 1, overflow: .ellipsis),
         subtitle: Text(info.size),
       ),
-      bottom: const PreferredSize(
-        preferredSize: .fromHeight(4),
-        child: LinearProgressIndicator(minHeight: 3, value: 0.2),
+      bottom: PreferredSize(
+        preferredSize: const .fromHeight(4),
+        child: progress,
       ),
     ),
     body: ListView(
       children: [
         const Center(child: TableHeader("Download Status")),
-        CustomTable([
-          tableRow("Created", info.lastModified),
-        ]),
+        CustomTable([tableRow("Created", info.lastModified)]),
         const Center(child: TableHeader("Frame")),
         CustomTable([
           tableRow("Size", info.info.frameSize),
