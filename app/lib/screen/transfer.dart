@@ -93,7 +93,7 @@ Watch fileDownloadCard(FileDownload item) => item.STATE.watch((ctx) {
     color: state.isError.then(() => Theme.of(ctx).colorScheme.errorContainer),
     trailing: state.isPending.then(() => AcceptRejectButtons(req: item)),
     progress: progress,
-    onTap: (state is! TransferPending).thenUse(() {
+    onTap: (!state.isPending).thenUse(() {
       Navigator.push(
         ctx,
         MaterialPageRoute(builder: (_) => FileDownloadDetails(item, progress)),

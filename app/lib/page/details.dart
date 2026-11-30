@@ -49,11 +49,7 @@ class Details extends StatelessWidget {
         state.watch(
           (_) => CustomTable([
             tableRow(isDownload ? "From" : "To", fmtPeerInfo(peerInfo)),
-            tableRow(
-              isDownload ? "Received at" : "Sent at",
-              info.startedAt,
-            ),
-
+            tableRow(isDownload ? "Received at" : "Sent at", info.startedAt),
             ?state.value.error.map((err) => tableRow("Error", err)),
           ]),
         ),
@@ -95,7 +91,7 @@ class FileUploadDetails extends StatelessWidget {
           const Center(child: TableHeader("Protocol Stats")),
           CustomTable([
             tableRow("Sent", stats.sent),
-            tableRow("Lost", stats.lost),
+            tableRow("Retransmit", stats.sent.toInt() - item.info.frameCount),
             tableRow(
               "Ack (C + S)",
               "${stats.ack.cumulative} + ${stats.ack.selective}",
@@ -127,7 +123,7 @@ class FileDownloadDetails extends StatelessWidget {
         children: [
           const Center(child: TableHeader("Protocol Stats")),
           CustomTable([
-            tableRow("Total", stats.total),
+            tableRow("Received", stats.total),
             tableRow("Duplicate", stats.duplicate),
             tableRow(
               "Ack (C + S)",
