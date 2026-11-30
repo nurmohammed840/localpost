@@ -50,7 +50,7 @@ Watch fileUploadCard(FileUpload item) => item.STATE.watch((ctx) {
   final state = item.STATE.value;
 
   final progress = item.STATS.watch((_) {
-    if (state is TransferStarted && state.isDone) {
+    if (state is TransferInit && state.isNotPending) {
       return const SizedBox.shrink();
     }
     return LinearProgressIndicator(minHeight: 3, value: item.progress);
@@ -58,10 +58,8 @@ Watch fileUploadCard(FileUpload item) => item.STATE.watch((ctx) {
 
   return FileCard(
     info: item.info,
-    color: (state is TransferError).then(
-      () => Theme.of(ctx).colorScheme.errorContainer,
-    ),
-    trailing: (state is TransferError).then(
+    color: state.isError.then(() => Theme.of(ctx).colorScheme.errorContainer),
+    trailing: state.isError.then(
       () => IconButton(
         tooltip: 'Remove',
         icon: const Icon(Icons.close),
@@ -71,7 +69,7 @@ Watch fileUploadCard(FileUpload item) => item.STATE.watch((ctx) {
 
     progress: progress,
 
-    onTap: (state is! TransferPending).thenUse(() {
+    onTap: state.isNotPending.thenUse(() {
       Navigator.push(
         ctx,
         MaterialPageRoute(builder: (_) => FileUploadDetails(item, progress)),
@@ -84,7 +82,7 @@ Watch fileDownloadCard(FileDownload item) => item.STATE.watch((ctx) {
   final state = item.STATE.value;
 
   final progress = item.STATS.watch((_) {
-    if (state is TransferStarted && state.isDone || item.progress.isNull) {
+    if (state is TransferInit && state.isNotPending || item.progress.isNull) {
       return const SizedBox.shrink();
     }
     return LinearProgressIndicator(minHeight: 3, value: item.progress);
@@ -92,9 +90,7 @@ Watch fileDownloadCard(FileDownload item) => item.STATE.watch((ctx) {
 
   return FileCard(
     info: item.info,
-    color: (state is TransferError).then(
-      () => Theme.of(ctx).colorScheme.errorContainer,
-    ),
+    color: state.isError.then(() => Theme.of(ctx).colorScheme.errorContainer),
     trailing: (state is TransferPending).then(
       () => AcceptRejectButtons(req: item),
     ),

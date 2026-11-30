@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:localpost/api.dart';
 import 'package:localpost/core/signal.dart';
+import 'package:localpost/core/widget/optional.dart';
 import 'package:localpost/src/rust/api/bridge.dart';
 import 'package:localpost/widget/table.dart';
 
@@ -48,12 +49,12 @@ class Details extends StatelessWidget {
         state.watch(
           (_) => CustomTable([
             tableRow(isDownload ? "From" : "To", fmtPeerInfo(peerInfo)),
+            tableRow(
+              isDownload ? "Received at" : "Sent at",
+              state.value.startedAt,
+            ),
 
-            if (state.value case TransferStarted(:final receivedAt))
-              tableRow("Received at", receivedAt),
-
-            if (state.value case TransferError(:final message))
-              tableRow("Error", message),
+            ?state.value.error.map((err) => tableRow("Error", err)),
           ]),
         ),
         const Center(child: TableHeader("File")),

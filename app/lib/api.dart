@@ -27,19 +27,22 @@ class ServerAddr(final String addr, final String qr) extends ServerState {
 // dart format on
 
 // dart format off
-sealed class TransferState {}
-class TransferPending() extends TransferState {}
-class TransferStarted({ required final DateTime start, final DateTime? end }) extends TransferState {
-  new now(): this(start: .now());
+sealed class TransferState {
+  String? error;
 
-  final receivedAt = formatDateTime(start);
-  
-  bool get isDone => end != null;
-  Duration? get duration => end?.difference(start);
+  DateTime start = .now();
+  String get startedAt => formatDateTime(start);
+  bool get isNotPending => this is! TransferPending;
 
-  TransferStarted complete() => TransferStarted(start: start, end: DateTime.now());
+  bool get isError => error != null;
 }
-class TransferError(final String message) extends TransferState {}
+
+class TransferPending() extends TransferState {}
+class TransferInit() extends TransferState {}
+class TransferComplete(final DateTime end) extends TransferState {
+  new now(): this(.now());
+  Duration get duration => end.difference(start);
+}
 // dart format on
 
 class FormattedFileInfo(final FileInfo info) {
@@ -115,13 +118,15 @@ class FileDownload(
       setStats();
       timer = Timer.periodic(const Duration(seconds: 1), (_) => setStats());
 
-      final stated = TransferStarted.now();
-      STATE.set(stated);
+      STATE.update((me) {
+        me.start = .now();
+        STATE.value = TransferInit();
+      });
       await task.wait();
       setStats();
-      STATE.set(stated.complete());
+      STATE.set(TransferComplete.now());
     } catch (error) {
-      STATE.set(TransferError(formatErrorMessage(error)));
+      STATE.update((me) => me.error = formatErrorMessage(error));
     } finally {
       timer?.cancel();
       status.dispose();
@@ -170,18 +175,20 @@ class const Connection(
       setStats();
       timer = Timer.periodic(const Duration(seconds: 1), (_) => setStats());
 
-      final stated = TransferStarted.now();
-      upload.STATE.set(stated);
+      upload.STATE.update((me) {
+        me.start = .now();
+        upload!.STATE.value = TransferInit();
+      });
       await task.wait();
       setStats();
-      upload.STATE.set(stated.complete());
+      upload.STATE.set(TransferComplete.now());
     } on SendError catch (error) {
       switch (error) {
         case SendError_Canceled():
           upload?.remove();
 
         case SendError_Other(:final field0):
-          upload?.STATE.set(TransferError(field0));
+          upload?.STATE.update((me) => me.error = field0);
       }
     } catch (error) {
       showErrorSnackBar(error);
