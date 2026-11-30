@@ -51,8 +51,13 @@ class Details extends StatelessWidget {
           (_) => CustomTable([
             tableRow(isDownload ? "From" : "To", fmtPeerInfo(peerInfo)),
             tableRow(isDownload ? "Received at" : "Sent at", info.startedAt),
-            if (state.value case TransferComplete(:final end))
+            if (state.value case TransferComplete(:final end)) ...[
               tableRow("Elapsed", formatDuration(end.difference(info.start))),
+              tableRow(
+                "Speed",
+                calSpeed(info.info.size, end.difference(info.start)),
+              ),
+            ],
 
             ?state.value.error.map((err) => tableRow("Error", err)),
           ]),

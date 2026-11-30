@@ -24,3 +24,13 @@ String formatDuration(Duration d) {
   final h = d.inHours, m = d.inMinutes % 60, s = d.inSeconds % 60;
   return [if (h > 0) '${h}h', if (h > 0 || m > 0) '${m}m', '${s}s'].join(' ');
 }
+
+BigInt bytesPerSecond(BigInt bytes, Duration elapsed) {
+  final millis = elapsed.inMilliseconds;
+  return millis <= 0
+      ? BigInt.zero
+      : bytes * BigInt.from(1000) ~/ BigInt.from(millis);
+}
+
+String calSpeed(BigInt bytes, Duration elapsed) =>
+    '${formatBytes(bytesPerSecond(bytes, elapsed))}/s';
