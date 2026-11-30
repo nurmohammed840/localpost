@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:localpost/api.dart';
+import 'package:localpost/core/signal.dart';
+import 'package:localpost/src/rust/api/bridge.dart';
 import 'package:localpost/widget/table.dart';
 
 class Details extends StatelessWidget {
@@ -7,12 +9,20 @@ class Details extends StatelessWidget {
     super.key,
     required this.info,
     required this.progress,
-    required this.child,
+    required this.isDownload,
+    required this.peerInfo,
+    required this.state,
+    this.child,
   });
 
   final FormattedFileInfo info;
   final Widget progress;
-  final Widget child;
+  final SystemInfo peerInfo;
+  final CreateState<TransferState> state;
+
+  final bool isDownload;
+
+  final Widget? child;
 
   @override
   Widget build(ctx) => Scaffold(
@@ -32,18 +42,99 @@ class Details extends StatelessWidget {
     ),
     body: ListView(
       children: [
-        child,
+        Center(
+          child: TableHeader(isDownload ? "Download Status" : "Upload Status"),
+        ),
+        state.watch(
+          (_) => CustomTable([
+            tableRow(isDownload ? "From" : "To", fmtPeerInfo(peerInfo)),
+
+            if (state.value case TransferStarted(:final receivedAt))
+              tableRow("Received at", receivedAt),
+
+            if (state.value case TransferError(:final message))
+              tableRow("Error", message),
+          ]),
+        ),
         const Center(child: TableHeader("File")),
         CustomTable([
+          tableRow("Name", info.fileName),
           tableRow("Size", "${info.info.size} bytes"),
-          tableRow("Created", info.lastModified),
+          tableRow("Created at", info.lastModified),
         ]),
         const Center(child: TableHeader("Frame")),
         CustomTable([
-          tableRow("Size", info.info.frameSize),
+          tableRow("Size", "${info.info.frameSize} bytes"),
           tableRow("Count", info.frameCount),
         ]),
+        ?child,
       ],
     ),
+  );
+}
+
+class FileUploadDetails extends StatelessWidget {
+  const new(this.item, this.progress, {super.key});
+
+  final Widget progress;
+  final FileUpload item;
+
+  @override
+  Widget build(_) => Details(
+    isDownload: false,
+    state: item.STATE,
+    info: item.info,
+    progress: progress,
+    peerInfo: item.peerInfo,
+    child: item.STATS.watch((_) {
+      final stats = item.STATS.value;
+      if (stats == null) return const SizedBox.shrink();
+      return Column(
+        children: [
+          const Center(child: TableHeader("Protocol Stats")),
+          CustomTable([
+            tableRow("Sent", stats.sent),
+            tableRow("Lost", stats.lost),
+            tableRow(
+              "Ack (C + S)",
+              "${stats.ack.cumulative} + ${stats.ack.selective}",
+            ),
+          ]),
+        ],
+      );
+    }),
+  );
+}
+
+class FileDownloadDetails extends StatelessWidget {
+  const new(this.item, this.progress, {super.key});
+
+  final Widget progress;
+  final FileDownload item;
+
+  @override
+  Widget build(_) => Details(
+    isDownload: true,
+    state: item.STATE,
+    info: item.info,
+    progress: progress,
+    peerInfo: item.peerInfo,
+    child: item.STATS.watch((_) {
+      final stats = item.STATS.value;
+      if (stats == null) return const SizedBox.shrink();
+      return Column(
+        children: [
+          const Center(child: TableHeader("Protocol Stats")),
+          CustomTable([
+            tableRow("Total", stats.total),
+            tableRow("Duplicate", stats.duplicate),
+            tableRow(
+              "Ack (C + S)",
+              "${stats.ack.cumulative} + ${stats.ack.selective}",
+            ),
+          ]),
+        ],
+      );
+    }),
   );
 }

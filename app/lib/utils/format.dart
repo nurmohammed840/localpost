@@ -11,6 +11,10 @@ String formatBytes(BigInt bytes) {
   return '${size.toStringAsFixed(unit == 0 ? 0 : 1)} ${units[unit]}';
 }
 
-String formatDate(BigInt secs) =>
-    DateFormat('d MMM yyyy • h:mm a')
-        .format(DateTime.fromMillisecondsSinceEpoch(secs.toInt() * 1000));
+final _dateFormatter = DateFormat('d MMM yyyy • h:mm a');
+
+String formatDateTime(DateTime time) => _dateFormatter.format(time);
+
+String formatDate(BigInt secs) => _dateFormatter.format(
+  DateTime.fromMillisecondsSinceEpoch(secs.toInt() * 1000),
+);

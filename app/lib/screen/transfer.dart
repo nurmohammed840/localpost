@@ -4,7 +4,6 @@ import 'package:localpost/core/signal.dart';
 import 'package:localpost/core/widget/optional.dart';
 import 'package:localpost/page/details.dart';
 import 'package:localpost/widget/appbar.dart';
-import 'package:localpost/widget/table.dart';
 
 class TransferScreen extends StatelessWidget {
   const new({super.key});
@@ -50,6 +49,13 @@ class TransferScreen extends StatelessWidget {
 Watch fileUploadCard(FileUpload item) => item.STATE.watch((ctx) {
   final state = item.STATE.value;
 
+  final progress = item.STATS.watch((_) {
+    if (state is TransferStarted && state.isDone) {
+      return const SizedBox.shrink();
+    }
+    return LinearProgressIndicator(minHeight: 3, value: item.progress);
+  });
+
   return FileCard(
     info: item.info,
     color: (state is TransferError).then(
@@ -63,11 +69,13 @@ Watch fileUploadCard(FileUpload item) => item.STATE.watch((ctx) {
       ),
     ),
 
-    progress: item.STATS.watch((_) {
-      if (state is TransferStarted && state.isDone) {
-        return const SizedBox.shrink();
-      }
-      return LinearProgressIndicator(minHeight: 3, value: item.progress);
+    progress: progress,
+
+    onTap: (state is! TransferPending).thenUse(() {
+      Navigator.push(
+        ctx,
+        MaterialPageRoute(builder: (_) => FileUploadDetails(item, progress)),
+      );
     }),
   );
 });
@@ -91,7 +99,7 @@ Watch fileDownloadCard(FileDownload item) => item.STATE.watch((ctx) {
       () => AcceptRejectButtons(req: item),
     ),
     progress: progress,
-    onTap: (state is TransferStarted).thenUse(() {
+    onTap: (state is! TransferPending).thenUse(() {
       Navigator.push(
         ctx,
         MaterialPageRoute(builder: (_) => FileDownloadDetails(item, progress)),
@@ -99,25 +107,6 @@ Watch fileDownloadCard(FileDownload item) => item.STATE.watch((ctx) {
     }),
   );
 });
-
-class FileDownloadDetails extends StatelessWidget {
-  const new(this.item, this.progress, {super.key});
-
-  final Widget progress;
-  final FileDownload item;
-
-  @override
-  Widget build(_) => Details(
-    info: item.info,
-    progress: progress,
-    child: Column(
-      children: [
-        const Center(child: TableHeader("Download Status")),
-        CustomTable([tableRow("From", fmtPeerInfo(item.peerInfo))]),
-      ],
-    ),
-  );
-}
 
 class EmptyHistory extends StatelessWidget {
   const new({super.key});

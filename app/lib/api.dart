@@ -31,9 +31,12 @@ sealed class TransferState {}
 class TransferPending() extends TransferState {}
 class TransferStarted({ required final DateTime start, final DateTime? end }) extends TransferState {
   new now(): this(start: .now());
+
+  final receivedAt = formatDateTime(start);
   
   bool get isDone => end != null;
   Duration? get duration => end?.difference(start);
+
   TransferStarted complete() => TransferStarted(start: start, end: DateTime.now());
 }
 class TransferError(final String message) extends TransferState {}
@@ -115,6 +118,7 @@ class FileDownload(
       final stated = TransferStarted.now();
       STATE.set(stated);
       await task.wait();
+      setStats();
       STATE.set(stated.complete());
     } catch (error) {
       STATE.set(TransferError(formatErrorMessage(error)));
@@ -169,6 +173,7 @@ class const Connection(
       final stated = TransferStarted.now();
       upload.STATE.set(stated);
       await task.wait();
+      setStats();
       upload.STATE.set(stated.complete());
     } on SendError catch (error) {
       switch (error) {
@@ -295,7 +300,6 @@ void acceptRequests(Connection endpoint) {
 String fmtPeerInfo(SystemInfo info) {
   return "${info.hostname} • ${info.osType} (${info.osName} ${info.osVersion})";
 }
-
 
 Future<ResFileReader?> _pickResFile() async {
   const frameSize = 1500 - (20 + 8);
