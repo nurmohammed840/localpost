@@ -3,6 +3,7 @@ import 'package:localpost/api.dart';
 import 'package:localpost/core/signal.dart';
 import 'package:localpost/core/widget/optional.dart';
 import 'package:localpost/src/rust/api/bridge.dart';
+import 'package:localpost/utils/format.dart';
 import 'package:localpost/widget/table.dart';
 
 class Details extends StatelessWidget {
@@ -50,6 +51,9 @@ class Details extends StatelessWidget {
           (_) => CustomTable([
             tableRow(isDownload ? "From" : "To", fmtPeerInfo(peerInfo)),
             tableRow(isDownload ? "Received at" : "Sent at", info.startedAt),
+            if (state.value case TransferComplete(:final end))
+              tableRow("Elapsed", formatDuration(end.difference(info.start))),
+
             ?state.value.error.map((err) => tableRow("Error", err)),
           ]),
         ),

@@ -18,3 +18,9 @@ String formatDateTime(DateTime time) => _dateFormatter.format(time);
 String formatDate(BigInt secs) => _dateFormatter.format(
   DateTime.fromMillisecondsSinceEpoch(secs.toInt() * 1000),
 );
+
+String formatDuration(Duration d) {
+  if (d.inSeconds < 1) return '${d.inMilliseconds} ms';
+  final h = d.inHours, m = d.inMinutes % 60, s = d.inSeconds % 60;
+  return [if (h > 0) '${h}h', if (h > 0 || m > 0) '${m}m', '${s}s'].join(' ');
+}

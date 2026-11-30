@@ -112,8 +112,8 @@ class FileDownload(
 
     try {
       final (_, task) = await request.receiveWithoutSaving(status: status);
-      info.start = .now();
 
+      info.start = .now();
       timer = Timer.periodic(const Duration(seconds: 1), (_) => setStats());
 
       setStats();
@@ -167,8 +167,8 @@ class const Connection(
       UPLOADS.update((list) => list.add(upload!));
 
       final (_, task) = await endpoint.sendFile(file: file, status: status);
-      upload.info.start = .now();
 
+      upload.info.start = .now();
       timer = Timer.periodic(const Duration(seconds: 1), (_) => setStats());
 
       setStats();
