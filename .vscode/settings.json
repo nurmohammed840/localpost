@@ -28,7 +28,7 @@
         "app/shell.nix": true,
         //
         "app/build": true,
-        "app/android": true,
+        // "app/android": true,
         "app/windows": true,
         "app/linux": true,
         "app/rust_builder": true,
