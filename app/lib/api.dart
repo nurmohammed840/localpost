@@ -79,15 +79,16 @@ class FileDownload(final FormattedFileInfo info, final ResFileRequest request) {
     Timer? timer;
 
     final status = ResRecvStatus();
+    void setStats() => STATS.set(status.read());
+
     try {
       final (_, task) = await request.receiveWithoutSaving(status: status);
 
-      timer = Timer.periodic(
-        const Duration(seconds: 1),
-        (_) => STATS.set(status.read()),
-      );
+      timer = Timer.periodic(const Duration(seconds: 1), (_) => setStats());
 
+      setStats();
       await task.wait();
+      setStats();
     } catch (error) {
       showErrorSnackBar(error);
     } finally {
@@ -123,6 +124,7 @@ class const Connection(
     Timer? timer;
 
     final status = ResSendStatus();
+    void setStats() => upload?.STATS.set(status.read());
 
     try {
       final file = await _pickResFile();
@@ -134,12 +136,11 @@ class const Connection(
 
       final (_, task) = await endpoint.sendFile(file: file, status: status);
 
-      timer = Timer.periodic(
-        const Duration(seconds: 1),
-        (_) => upload!.STATS.set(status.read()),
-      );
+      timer = Timer.periodic(const Duration(seconds: 1), (_) => setStats());
 
+      setStats();
       await task.wait();
+      setStats();
     } on SendError catch (error) {
       switch (error) {
         case SendError_Canceled():
