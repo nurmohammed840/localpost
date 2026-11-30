@@ -102,7 +102,6 @@ class MainActivity : FlutterActivity() {
             val name = queryDisplayName(uri)
                 ?: uri.lastPathSegment?.takeIf { it.isNotBlank() }
                 ?: "unknown"
-
             val mode = if (writable) "rw" else "r"
 
             val pfd = contentResolver.openFileDescriptor(uri, mode)
@@ -114,6 +113,9 @@ class MainActivity : FlutterActivity() {
             runOnUiThread {
                 if (isDestroyed) {
                     closeFd(fd)
+                    // The engine may outlive the activity (e.g. a cached engine), so don't
+                    // leave the Dart future hanging.
+                    result.error("ACTIVITY_DESTROYED", "Activity was destroyed before the file was delivered", null)
                     return@runOnUiThread
                 }
                 try {
