@@ -30,18 +30,15 @@ class ServerAddr(final String addr, final String qr) extends ServerState {
 sealed class TransferState {
   String? error;
 
-  DateTime start = .now();
-  String get startedAt => formatDateTime(start);
-  bool get isNotPending => this is! TransferPending;
-
   bool get isError => error != null;
+  bool get isPending => !isError && this is TransferPending;
+  bool get isInit => !isError && this is TransferInit;
+  bool get isComplete => !isError && this is TransferComplete;
 }
-
 class TransferPending() extends TransferState {}
 class TransferInit() extends TransferState {}
 class TransferComplete(final DateTime end) extends TransferState {
   new now(): this(.now());
-  Duration get duration => end.difference(start);
 }
 // dart format on
 
@@ -52,6 +49,9 @@ class FormattedFileInfo(final FileInfo info) {
 
   final frameCount = info.numOfFrames();
   late final icon = fileIcon(fileName);
+
+  DateTime start = .now();
+  String get startedAt => formatDateTime(start);
 }
 
 class FileUpload(final FormattedFileInfo info, final SystemInfo peerInfo) {
@@ -90,8 +90,6 @@ class FileDownload(
     if (total == 0) return 0.0;
 
     final received = stats.total.toInt() - stats.duplicate;
-    if (received >= total) return null;
-
     return received / total;
   }
 
@@ -114,14 +112,12 @@ class FileDownload(
 
     try {
       final (_, task) = await request.receiveWithoutSaving(status: status);
+      info.start = .now();
 
-      setStats();
       timer = Timer.periodic(const Duration(seconds: 1), (_) => setStats());
 
-      STATE.update((me) {
-        me.start = .now();
-        STATE.value = TransferInit();
-      });
+      setStats();
+      STATE.set(TransferInit());
       await task.wait();
       setStats();
       STATE.set(TransferComplete.now());
@@ -171,14 +167,12 @@ class const Connection(
       UPLOADS.update((list) => list.add(upload!));
 
       final (_, task) = await endpoint.sendFile(file: file, status: status);
+      upload.info.start = .now();
 
-      setStats();
       timer = Timer.periodic(const Duration(seconds: 1), (_) => setStats());
 
-      upload.STATE.update((me) {
-        me.start = .now();
-        upload!.STATE.value = TransferInit();
-      });
+      setStats();
+      upload.STATE.set(TransferInit());
       await task.wait();
       setStats();
       upload.STATE.set(TransferComplete.now());

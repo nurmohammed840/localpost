@@ -51,7 +51,7 @@ class Details extends StatelessWidget {
             tableRow(isDownload ? "From" : "To", fmtPeerInfo(peerInfo)),
             tableRow(
               isDownload ? "Received at" : "Sent at",
-              state.value.startedAt,
+              info.startedAt,
             ),
 
             ?state.value.error.map((err) => tableRow("Error", err)),

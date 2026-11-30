@@ -50,7 +50,7 @@ Watch fileUploadCard(FileUpload item) => item.STATE.watch((ctx) {
   final state = item.STATE.value;
 
   final progress = item.STATS.watch((_) {
-    if (state is TransferInit && state.isNotPending) {
+    if (state.isComplete) {
       return const SizedBox.shrink();
     }
     return LinearProgressIndicator(minHeight: 3, value: item.progress);
@@ -69,7 +69,7 @@ Watch fileUploadCard(FileUpload item) => item.STATE.watch((ctx) {
 
     progress: progress,
 
-    onTap: state.isNotPending.thenUse(() {
+    onTap: (!state.isPending).thenUse(() {
       Navigator.push(
         ctx,
         MaterialPageRoute(builder: (_) => FileUploadDetails(item, progress)),
@@ -82,7 +82,7 @@ Watch fileDownloadCard(FileDownload item) => item.STATE.watch((ctx) {
   final state = item.STATE.value;
 
   final progress = item.STATS.watch((_) {
-    if (state is TransferInit && state.isNotPending || item.progress.isNull) {
+    if (state.isPending || state.isComplete) {
       return const SizedBox.shrink();
     }
     return LinearProgressIndicator(minHeight: 3, value: item.progress);
@@ -91,9 +91,7 @@ Watch fileDownloadCard(FileDownload item) => item.STATE.watch((ctx) {
   return FileCard(
     info: item.info,
     color: state.isError.then(() => Theme.of(ctx).colorScheme.errorContainer),
-    trailing: (state is TransferPending).then(
-      () => AcceptRejectButtons(req: item),
-    ),
+    trailing: state.isPending.then(() => AcceptRejectButtons(req: item)),
     progress: progress,
     onTap: (state is! TransferPending).thenUse(() {
       Navigator.push(
