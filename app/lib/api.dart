@@ -9,6 +9,7 @@ import 'package:localpost/core/signal.dart';
 import 'package:localpost/dialog/error_snackbar.dart';
 import 'package:localpost/os/android_file_picker.dart';
 import 'package:localpost/src/rust/api/bridge.dart';
+import 'package:localpost/utils/file_icon.dart';
 import 'package:localpost/utils/format.dart';
 
 final SERVER_STATE = CreateState<ServerState>(ServerLoading());
@@ -31,6 +32,7 @@ class FormattedFileInfo(final FileInfo info) {
   final size = formatBytes(info.size);
 
   final frameCount = info.numOfFrames();
+  late final icon = fileIcon(fileName);
 }
 
 class FileUpload(final FormattedFileInfo info) {

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:localpost/api.dart';
 import 'package:localpost/core/signal.dart';
 import 'package:localpost/core/widget/optional.dart';
-import 'package:localpost/utils/file_icon.dart';
+import 'package:localpost/page/details.dart';
 import 'package:localpost/widget/appbar.dart';
 
 class TransferScreen extends StatelessWidget {
@@ -74,7 +74,12 @@ Watch fileDownloadCard(FileDownload item) => item.signal.watch((ctx) {
     info: item.info,
     color: error.map((_) => Theme.of(ctx).colorScheme.errorContainer),
     trailing: stats.isNull.then(() => AcceptRejectButtons(req: item)),
-    onTap: stats.isNotNull.thenUse(() {}),
+    onTap: stats.isNotNull.thenUse(() {
+      Navigator.push(
+        ctx,
+        MaterialPageRoute(builder: (_) => Details(info: item.info)),
+      );
+    }),
     progress: item.progress.mapWidget(
       (value) => LinearProgressIndicator(minHeight: 3, value: value),
     ),
@@ -125,7 +130,7 @@ class FileCard extends StatelessWidget {
       mainAxisSize: .min,
       children: [
         ListTile(
-          leading: Icon(fileIcon(info.fileName), size: 32),
+          leading: Icon(info.icon, size: 32),
           title: Text(info.fileName, maxLines: 1, overflow: .ellipsis),
           trailing: trailing,
           onTap: onTap,
