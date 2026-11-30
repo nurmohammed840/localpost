@@ -59,16 +59,14 @@ Watch fileUploadCard(FileUpload item) => item.STATE.watch((ctx) {
   return FileCard(
     info: item.info,
     color: state.isError.then(() => Theme.of(ctx).colorScheme.errorContainer),
-    trailing: state.isError.then(
+    progress: progress,
+    trailing: state.isDone.then(
       () => IconButton(
         tooltip: 'Remove',
         icon: const Icon(Icons.close),
         onPressed: item.remove,
       ),
     ),
-
-    progress: progress,
-
     onTap: (!state.isPending).thenUse(() {
       Navigator.push(
         ctx,
@@ -91,7 +89,16 @@ Watch fileDownloadCard(FileDownload item) => item.STATE.watch((ctx) {
   return FileCard(
     info: item.info,
     color: state.isError.then(() => Theme.of(ctx).colorScheme.errorContainer),
-    trailing: state.isPending.then(() => AcceptRejectButtons(req: item)),
+    trailing: state.isPending
+        ? AcceptRejectButtons(req: item)
+        : state.isDone.then(
+            () => IconButton(
+              tooltip: 'Remove',
+              icon: const Icon(Icons.close),
+              onPressed: item.remove,
+            ),
+          ),
+
     progress: progress,
     onTap: (!state.isPending).thenUse(() {
       Navigator.push(

@@ -34,6 +34,7 @@ sealed class TransferState {
   bool get isPending => !isError && this is TransferPending;
   bool get isInit => !isError && this is TransferInit;
   bool get isComplete => !isError && this is TransferComplete;
+  bool get isDone => isError || this is TransferComplete;
 }
 class TransferPending() extends TransferState {}
 class TransferInit() extends TransferState {}
