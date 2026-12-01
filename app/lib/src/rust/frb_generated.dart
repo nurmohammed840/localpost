@@ -136,7 +136,10 @@ abstract class RustLibApi extends BaseApi {
     required ResRecvStatus status,
   });
 
-  Future<ResFile> crateApiBridgeResFileCreate({required String name});
+  Future<ResFile> crateApiBridgeResFileCreate({
+    required String name,
+    required bool truncate,
+  });
 
   ResFile crateApiBridgeResFileOpen({required int fd, required bool truncate});
 
@@ -714,12 +717,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<ResFile> crateApiBridgeResFileCreate({required String name}) {
+  Future<ResFile> crateApiBridgeResFileCreate({
+    required String name,
+    required bool truncate,
+  }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(name, serializer);
+          sse_encode_bool(truncate, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -733,14 +740,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiBridgeResFileCreateConstMeta,
-        argValues: [name],
+        argValues: [name, truncate],
         apiImpl: this,
       ),
     );
   }
 
   TaskConstMeta get kCrateApiBridgeResFileCreateConstMeta =>
-      const TaskConstMeta(debugName: "ResFile_create", argNames: ["name"]);
+      const TaskConstMeta(
+        debugName: "ResFile_create",
+        argNames: ["name", "truncate"],
+      );
 
   @override
   ResFile crateApiBridgeResFileOpen({required int fd, required bool truncate}) {

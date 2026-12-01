@@ -244,12 +244,12 @@ pub struct ResFile {
 
 impl ResFile {
     #[cfg(not(any(target_os = "windows", target_os = "linux")))]
-    pub fn create(_name: String) -> Result<Self> {
+    pub fn create(_name: String, _truncate: bool) -> Result<Self> {
         unreachable!()
     }
 
     #[cfg(any(target_os = "windows", target_os = "linux"))]
-    pub fn create(name: String) -> Result<Self> {
+    pub fn create(name: String, truncate: bool) -> Result<Self> {
         let dir = dirs::download_dir()
             .or_else(dirs::home_dir)
             .context("could not determine download or home directory")?;
@@ -257,7 +257,7 @@ impl ResFile {
         let path = dir.join(name);
 
         let inner = File::options()
-            .truncate(true)
+            .truncate(truncate)
             .create(true)
             .write(true)
             .open(path)?;

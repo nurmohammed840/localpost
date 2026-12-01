@@ -612,11 +612,13 @@ fn wire__crate__api__bridge__ResFile_create_impl(
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_name = <String>::sse_decode(&mut deserializer);
+            let api_truncate = <bool>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || {
-                        let output_ok = crate::api::bridge::ResFile::create(api_name)?;
+                        let output_ok =
+                            crate::api::bridge::ResFile::create(api_name, api_truncate)?;
                         std::result::Result::Ok(output_ok)
                     })(),
                 )

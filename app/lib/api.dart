@@ -320,9 +320,15 @@ String fmtPeerInfo(SystemInfo info) {
 Future<ResFile> _openFile(String name) async {
   if (Platform.isAndroid) {
     final res = await AndroidFilePicker.createDownload(name: name);
-    return ResFile.open(fd: res.fd, truncate: res.isExist);
+    final file = ResFile.open(fd: res.fd, truncate: false);
+    if (res.isExist) {
+      file.dispose();
+      throw "$name already exist";
+    }
+    return file;
   }
-  return ResFile.create(name: name);
+
+  return ResFile.create(name: name, truncate: false);
 }
 
 Future<ResFileReader?> _pickResFile() async {
