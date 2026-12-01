@@ -1,14 +1,17 @@
-name: Build
+name: Build and release
 
 on:
   release:
     types: [published]
 
+# Build jobs only need to read the repository. The final job needs write access
+# to attach the generated packages to the published GitHub Release.
 permissions:
   contents: read
 
-# FRB's default Cargokit integration invokes Cargo during `flutter build`.
-# Install Rust on every runner; Android additionally needs NDK + Rust Android targets.
+env:
+  RELEASE_TAG: ${{ github.event.release.tag_name }}
+
 jobs:
   android:
     name: Android APKs
@@ -61,11 +64,22 @@ jobs:
         working-directory: app
         run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
 
-      - name: Upload Android APKs
+      - name: Give APKs release-friendly names
+        working-directory: app
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
+            "dist/localpost-android-armv7-${RELEASE_TAG}.apk"
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
+            "dist/localpost-android-arm64-${RELEASE_TAG}.apk"
+          ls -lh dist
+
+      - name: Upload Android release files
         uses: actions/upload-artifact@v7
         with:
-          name: localpost-android-apks
-          path: app/build/app/outputs/flutter-apk/*.apk
+          name: localpost-android-${{ github.event.release.tag_name }}
+          path: app/dist/*.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -102,11 +116,34 @@ jobs:
         working-directory: app
         run: flutter build windows --release
 
-      - name: Upload Windows build
+      - name: Package Windows release with a friendly executable name
+        working-directory: app
+        shell: pwsh
+        run: |
+          $releaseDir = "build/windows/x64/runner/Release"
+          if (!(Test-Path $releaseDir)) {
+            throw "Windows release directory not found: $releaseDir"
+          }
+
+          New-Item -ItemType Directory -Force -Path "dist/localpost" | Out-Null
+          Copy-Item -Path "$releaseDir/*" -Destination "dist/localpost" -Recurse -Force
+
+          # Flutter normally produces one app executable at the release root.
+          # Rename it in the distributable package, without changing the build output.
+          $executables = @(Get-ChildItem -Path "dist/localpost" -Filter "*.exe" -File)
+          if ($executables.Count -eq 1 -and $executables[0].Name -ne "localpost.exe") {
+            Rename-Item -Path $executables[0].FullName -NewName "localpost.exe"
+          }
+
+          $archive = "dist/localpost-windows-x64-$env:RELEASE_TAG.zip"
+          Compress-Archive -Path "dist/localpost" -DestinationPath $archive -CompressionLevel Optimal
+          Get-ChildItem dist
+
+      - name: Upload Windows release file
         uses: actions/upload-artifact@v7
         with:
-          name: localpost-windows-x64
-          path: app/build/windows/x64/runner/Release/
+          name: localpost-windows-x64-${{ github.event.release.tag_name }}
+          path: app/dist/localpost-windows-x64-*.zip
           if-no-files-found: error
           retention-days: 14
 
@@ -147,14 +184,50 @@ jobs:
         working-directory: app
         run: flutter build linux --release
 
-      - name: Package Linux build
+      - name: Package Linux release with a friendly executable name
         working-directory: app
-        run: tar -czf build/linux/x64/release/localpost-linux-x64.tar.gz -C build/linux/x64/release bundle
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp -a build/linux/x64/release/bundle dist/localpost
 
-      - name: Upload Linux build
+          # Rename the app executable only when there is exactly one executable
+          # at the bundle root. Libraries and plugin files keep their original names.
+          mapfile -t executables < <(find dist/localpost -maxdepth 1 -type f -executable -print)
+          if [ "${#executables[@]}" -eq 1 ] && [ "$(basename "${executables[0]}")" != "localpost" ]; then
+            mv "${executables[0]}" dist/localpost/localpost
+          fi
+
+          tar -czf "dist/localpost-linux-x64-${RELEASE_TAG}.tar.gz" -C dist localpost
+          ls -lh dist
+
+      - name: Upload Linux release file
         uses: actions/upload-artifact@v7
         with:
-          name: localpost-linux-x64
-          path: app/build/linux/x64/release/localpost-linux-x64.tar.gz
+          name: localpost-linux-x64-${{ github.event.release.tag_name }}
+          path: app/dist/localpost-linux-x64-*.tar.gz
           if-no-files-found: error
           retention-days: 14
+
+  publish:
+    name: Attach packages to GitHub Release
+    runs-on: ubuntu-latest
+    needs: [android, windows, linux]
+    permissions:
+      contents: write
+    steps:
+      - name: Download all release packages
+        uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Show release packages
+        run: ls -lh dist
+
+      - name: Attach packages to GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.event.release.tag_name }}
+          files: dist/*
+          fail_on_unmatched_files: true
