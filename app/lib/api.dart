@@ -112,8 +112,17 @@ class FileDownload(
     final status = ResRecvStatus();
     void setStats() => STATS.set(status.read());
 
+    late ResTask task;
+
     try {
-      final (_, task) = await request.receiveWithoutSaving(status: status);
+      if (true) {
+        final file = await _openFile(info.fileName);
+        final (_, t) = await request.receive(file: file, status: status);
+        task = t;
+      } else {
+        final (_, t) = await request.receiveWithoutSaving(status: status);
+        task = t;
+      }
 
       info.start = .now();
       timer = Timer.periodic(const Duration(seconds: 1), (_) => setStats());
@@ -306,6 +315,14 @@ void acceptRequests(Connection endpoint) {
 
 String fmtPeerInfo(SystemInfo info) {
   return "${info.hostname} • ${info.osType} (${info.osName} ${info.osVersion})";
+}
+
+Future<ResFile> _openFile(String name) async {
+  if (Platform.isAndroid) {
+    final res = await AndroidFilePicker.createDownload(name: name);
+    return ResFile.open(fd: res.fd, truncate: res.isExist);
+  }
+  return ResFile.create(name: name);
 }
 
 Future<ResFileReader?> _pickResFile() async {
