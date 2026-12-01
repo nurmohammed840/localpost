@@ -243,6 +243,12 @@ pub struct ResFile {
 }
 
 impl ResFile {
+    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
+    pub fn create(_name: String) -> Result<Self> {
+        unreachable!()
+    }
+
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
     pub fn create(name: String) -> Result<Self> {
         let dir = dirs::download_dir()
             .or_else(dirs::home_dir)
@@ -354,29 +360,28 @@ impl ResRecvStatus {
 
 // ---
 
+#[cfg(not(any(target_os = "windows", target_os = "linux")))]
 pub fn pick_file(from_dir: Option<String>) -> Option<String> {
-    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
-    {
-        None // Android uses the Kotlin picker instead
+    unreachable!()
+}
+
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+pub fn pick_file(from_dir: Option<String>) -> Option<String> {
+    let mut dialog = rfd::FileDialog::new()
+        .set_title("Select file to send")
+        .set_show_hidden_files(true);
+
+    let dir = from_dir
+        .map(PathBuf::from)
+        .filter(|p| p.is_dir())
+        .or_else(dirs::download_dir)
+        .or_else(dirs::home_dir);
+
+    if let Some(path) = dir {
+        dialog = dialog.set_directory(path);
     }
-    #[cfg(any(target_os = "windows", target_os = "linux"))]
-    {
-        let mut dialog = rfd::FileDialog::new()
-            .set_title("Select file to send")
-            .set_show_hidden_files(true);
 
-        let dir = from_dir
-            .map(PathBuf::from)
-            .filter(|p| p.is_dir())
-            .or_else(dirs::download_dir)
-            .or_else(dirs::home_dir);
-
-        if let Some(path) = dir {
-            dialog = dialog.set_directory(path);
-        }
-
-        dialog.pick_file().map(|p| p.to_string_lossy().into_owned())
-    }
+    dialog.pick_file().map(|p| p.to_string_lossy().into_owned())
 }
 
 // ---
