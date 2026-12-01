@@ -33,10 +33,13 @@ pub struct FileInfo {
 }
 
 impl FileInfo {
-    #[must_use]
+    pub fn payload_size(&self) -> u16 {
+        self.frame_size - 4
+    }
+
     pub fn num_of_frames(&self) -> u32 {
         self.size
-            .div_ceil(u64::from(self.frame_size))
+            .div_ceil(self.payload_size().into())
             .try_into()
             .unwrap_or_default()
     }
