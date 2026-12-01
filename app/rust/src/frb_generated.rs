@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1320818714;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1813338407;
 
 // Section: executor
 
@@ -611,16 +611,49 @@ fn wire__crate__api__bridge__ResFile_create_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_path = <String>::sse_decode(&mut deserializer);
+            let api_name = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || {
-                        let output_ok = crate::api::bridge::ResFile::create(api_path)?;
+                        let output_ok = crate::api::bridge::ResFile::create(api_name)?;
                         std::result::Result::Ok(output_ok)
                     })(),
                 )
             }
+        },
+    )
+}
+fn wire__crate__api__bridge__ResFile_open_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "ResFile_open",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_fd = <i32>::sse_decode(&mut deserializer);
+            let api_truncate = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::bridge::ResFile::open(api_fd, api_truncate)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
         },
     )
 }
@@ -1322,6 +1355,13 @@ impl SseDecode for crate::api::bridge::AckCounter {
     }
 }
 
+impl SseDecode for bool {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_u8().unwrap() != 0
+    }
+}
+
 impl SseDecode for crate::api::bridge::FileInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1548,13 +1588,6 @@ impl SseDecode for usize {
     }
 }
 
-impl SseDecode for bool {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        deserializer.cursor.read_u8().unwrap() != 0
-    }
-}
-
 fn pde_ffi_dispatcher_primary_impl(
     func_id: i32,
     port: flutter_rust_bridge::for_generated::MessagePort,
@@ -1605,11 +1638,11 @@ fn pde_ffi_dispatcher_primary_impl(
             data_len,
         ),
         13 => wire__crate__api__bridge__ResFile_create_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__bridge__ResTask_wait_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__bridge__Server_bind_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__bridge__Server_run_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__bridge__init_app_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__bridge__pick_file_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__bridge__ResTask_wait_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__bridge__Server_bind_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__bridge__Server_run_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__bridge__init_app_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__bridge__pick_file_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1625,12 +1658,13 @@ fn pde_ffi_dispatcher_sync_impl(
         6 => wire__crate__api__bridge__ResFileReader_from_fd_impl(ptr, rust_vec_len, data_len),
         7 => wire__crate__api__bridge__ResFileReader_from_path_impl(ptr, rust_vec_len, data_len),
         8 => wire__crate__api__bridge__ResFileReader_info_impl(ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__bridge__ResRecvStatus_new_impl(ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__bridge__ResRecvStatus_read_impl(ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__bridge__ResSendStatus_new_impl(ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__bridge__ResSendStatus_read_impl(ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__bridge__ResTaskAbortHandle_abort_impl(ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__bridge__file_info_num_of_frames_impl(ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__bridge__ResFile_open_impl(ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__bridge__ResRecvStatus_new_impl(ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__bridge__ResRecvStatus_read_impl(ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__bridge__ResSendStatus_new_impl(ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__bridge__ResSendStatus_read_impl(ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__bridge__ResTaskAbortHandle_abort_impl(ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__bridge__file_info_num_of_frames_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2158,6 +2192,13 @@ impl SseEncode for crate::api::bridge::AckCounter {
     }
 }
 
+impl SseEncode for bool {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_u8(self as _).unwrap();
+    }
+}
+
 impl SseEncode for crate::api::bridge::FileInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2344,13 +2385,6 @@ impl SseEncode for usize {
             .cursor
             .write_u64::<NativeEndian>(self as _)
             .unwrap();
-    }
-}
-
-impl SseEncode for bool {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        serializer.cursor.write_u8(self as _).unwrap();
     }
 }
 

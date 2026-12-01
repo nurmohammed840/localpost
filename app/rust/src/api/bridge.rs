@@ -1,7 +1,7 @@
 use std::{fs::File, path::PathBuf, sync::Arc, time::Duration};
 
 use crate::{file::NoopFile, frb_generated::StreamSink, resource::Res, runtime::*};
-use deps::anyhow::{Error, Result};
+use deps::anyhow::{Context, Error, Result};
 use flutter_rust_bridge::frb;
 use localpost::{
     deps,
@@ -243,14 +243,36 @@ pub struct ResFile {
 }
 
 impl ResFile {
-    pub fn create(path: String) -> Result<Self> {
+    pub fn create(name: String) -> Result<Self> {
+        let dir = dirs::download_dir()
+            .or_else(dirs::home_dir)
+            .context("could not determine download or home directory")?;
+
+        let path = dir.join(name);
+
         let inner = File::options()
-            .truncate(false)
+            .truncate(true)
             .create(true)
             .write(true)
             .open(path)?;
 
         Ok(Self { inner })
+    }
+
+    #[frb(sync)]
+    pub fn open(fd: i32, truncate: bool) -> Result<Self> {
+        use std::io::{Seek, SeekFrom};
+        use std::os::fd::FromRawFd;
+        // SAFETY: `fd` was detached on the Android side, so we are its sole owner,
+        // and it is closed exactly once when `file` drops.
+        let mut file = unsafe { File::from_raw_fd(fd) };
+
+        if truncate {
+            file.set_len(0)?;
+        }
+
+        file.seek(SeekFrom::Start(0))?;
+        Ok(Self { inner: file })
     }
 }
 
@@ -263,16 +285,10 @@ pub struct ResFileReader {
 impl ResFileReader {
     #[frb(sync)]
     pub fn from_fd(fd: i32, name: String, frame_size: u16) -> Result<Self> {
-        use std::io::{Seek, SeekFrom};
-        use std::os::fd::FromRawFd;
-
-        // SAFETY: `fd` was detached on the Android side, so we are its sole owner,
-        // and it is closed exactly once when `file` drops.
-        let mut file = unsafe { File::from_raw_fd(fd) };
-        file.seek(SeekFrom::Start(0))?;
+        let file = ResFile::open(fd, false)?;
 
         let (reader, file_info) =
-            FileReader::from(file, name.into(), frame_size, FileReader::BUFFER_SIZE)?;
+            FileReader::from(file.inner, name.into(), frame_size, FileReader::BUFFER_SIZE)?;
 
         Ok(Self { reader, file_info })
     }

@@ -43,8 +43,13 @@ abstract class ResEndpoint implements RustOpaqueInterface {
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResFile>>
 abstract class ResFile implements RustOpaqueInterface {
-  static Future<ResFile> create({required String path}) =>
-      RustLib.instance.api.crateApiBridgeResFileCreate(path: path);
+  static Future<ResFile> create({required String name}) =>
+      RustLib.instance.api.crateApiBridgeResFileCreate(name: name);
+
+  static ResFile open({required int fd, required bool truncate}) => RustLib
+      .instance
+      .api
+      .crateApiBridgeResFileOpen(fd: fd, truncate: truncate);
 }
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResFileReader>>
