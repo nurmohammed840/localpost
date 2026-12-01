@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:localpost/core/signal.dart';
 import 'package:localpost/dialog/error_snackbar.dart';
 import 'package:localpost/os/android_file_picker.dart';
+import 'package:localpost/page/settings.dart';
 import 'package:localpost/src/rust/api/bridge.dart';
 import 'package:localpost/utils/file_icon.dart';
 import 'package:localpost/utils/format.dart';
@@ -285,11 +286,15 @@ void acceptRequests(Connection endpoint) {
     (request) async {
       try {
         final info = await request.fileInfo();
-        DOWNLOADS.update((list) {
-          list.add(
-            FileDownload(FormattedFileInfo(info), request, endpoint.systemInfo),
-          );
-        });
+        final fileDownload = FileDownload(
+          FormattedFileInfo(info),
+          request,
+          endpoint.systemInfo,
+        );
+
+        DOWNLOADS.update((list) => list.add(fileDownload));
+
+        if (Settings.AUTO_RECEIVE.value) await fileDownload.accept();
       } catch (error) {
         showErrorSnackBar(error);
       }
