@@ -2,11 +2,7 @@ use crate::{
     file::utils::write_all_vectored,
     protocol::{DataFrame, DataFrameLike},
 };
-use std::{
-    fs::File,
-    io::{IoSlice, Result, Seek, SeekFrom, Write},
-    path::Path,
-};
+use std::io::{IoSlice, Result, Seek, SeekFrom, Write};
 
 struct Chunk {
     offset: u64,
@@ -17,33 +13,30 @@ pub struct FileWriter<T: Write + Seek> {
     file: T,
     total_bytes: usize,
     chunks: Vec<Chunk>,
-    frame_size: u16,
-}
-
-impl FileWriter<File> {
-    pub fn open(path: impl AsRef<Path>, frame_size: u16) -> Result<Self> {
-        let file = File::options()
-            .truncate(false)
-            .create(true)
-            .write(true)
-            .open(path)?;
-
-        Ok(Self::new(file, frame_size))
-    }
+    payload_size: u16,
 }
 
 impl<T: Write + Seek> FileWriter<T> {
-    pub const fn new(file: T, frame_size: u16) -> Self {
+    const fn _new(file: T, payload_size: u16) -> Self {
         Self {
             file,
-            frame_size,
+            payload_size,
             total_bytes: 0,
             chunks: vec![],
         }
     }
 
-    pub const fn frame_size(&self) -> u16 {
-        self.frame_size
+    pub const fn new(file: T, frame_size: u16) -> Self {
+        Self {
+            file,
+            payload_size: frame_size - 4,
+            total_bytes: 0,
+            chunks: vec![],
+        }
+    }
+
+    pub const fn payload_size(&self) -> u16 {
+        self.payload_size
     }
 
     pub const fn total_bytes(&self) -> usize {
@@ -51,10 +44,10 @@ impl<T: Write + Seek> FileWriter<T> {
     }
 
     pub fn write(&mut self, frame: DataFrame) {
-        assert!(frame.data().len() <= self.frame_size as usize);
+        assert!(frame.data().len() <= self.payload_size as usize);
 
         let chunk = Chunk {
-            offset: u64::from(frame.no()) * u64::from(self.frame_size),
+            offset: u64::from(frame.no()) * u64::from(self.payload_size),
             frame,
         };
 
@@ -108,7 +101,7 @@ mod tests {
     use std::io::Cursor;
 
     fn writer(frame_size: u16) -> FileWriter<Cursor<Vec<u8>>> {
-        FileWriter::new(Cursor::new(Vec::new()), frame_size)
+        FileWriter::_new(Cursor::new(Vec::new()), frame_size)
     }
 
     fn read(writer: &FileWriter<Cursor<Vec<u8>>>) -> &[u8] {

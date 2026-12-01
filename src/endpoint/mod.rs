@@ -248,7 +248,7 @@ impl FileRequest {
         let send_signal =
             nio::spawn_local(self.notify_ready(receiver.clone(), status.clone(), file_info.tid));
 
-        let writer = FileWriter::new(file, file_info.frame_size - 4);
+        let writer = FileWriter::new(file, file_info.frame_size);
         let receiver = FileReceiver::new(writer, receiver, &file_info);
         let task = nio::spawn_local(async { receiver.init_receive(status).await });
 

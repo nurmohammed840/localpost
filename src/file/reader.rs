@@ -12,7 +12,7 @@ use crate::protocol::{FileInfo, TransferID};
 pub struct FileReader<T> {
     file: BufReader<T>,
     size: u64,
-    frame_size: u16,
+    payload_size: u16,
     offset: u64,
 }
 
@@ -57,7 +57,7 @@ impl FileReader<File> {
             FileReader {
                 file: BufReader::with_capacity(capacity, file),
                 size,
-                frame_size: frame_size - 4,
+                payload_size: frame_size - 4,
                 offset: 0,
             },
             FileInfo {
@@ -79,31 +79,31 @@ where
         Self {
             file: BufReader::new(file),
             size: file_size,
-            frame_size,
+            payload_size: frame_size - 4,
             offset: 0,
         }
     }
 
     pub fn frame_size(&self) -> u16 {
-        self.frame_size
+        self.payload_size
     }
 
     pub fn num_of_frames(&self) -> u64 {
-        self.size.div_ceil(self.frame_size as u64)
+        self.size.div_ceil(self.payload_size as u64)
     }
 
     pub fn pos(&self) -> u64 {
-        self.offset / self.frame_size as u64
+        self.offset / self.payload_size as u64
     }
 
     pub fn seek_at(&mut self, no: u64) -> Result<()> {
-        let offset = no * self.frame_size as u64;
+        let offset = no * self.payload_size as u64;
         self.offset = self.file.seek(SeekFrom::Start(offset))?;
         Ok(())
     }
 
     pub fn seek_relative(&mut self, no: i64) -> Result<()> {
-        self.file.seek_relative(no * self.frame_size as i64)?;
+        self.file.seek_relative(no * self.payload_size as i64)?;
         self.offset = self.file.stream_position()?;
         Ok(())
     }
@@ -120,7 +120,7 @@ where
             return Ok(false);
         }
 
-        let buf_size = remaining.min(self.frame_size as u64) as usize;
+        let buf_size = remaining.min(self.payload_size as u64) as usize;
 
         let old_len = buf.len();
         buf.resize(old_len + buf_size, 0);
@@ -135,14 +135,14 @@ where
 mod tests {
     use super::*;
 
-    fn tmp_file(buf: &[u8], frame_size: u16) -> Result<FileReader<Cursor<Vec<u8>>>> {
+    fn tmp_file(buf: &[u8], payload_size: u16) -> Result<FileReader<Cursor<Vec<u8>>>> {
         let size = buf.len() as u64;
         let file = Cursor::new(buf.into());
 
         let mut file = FileReader {
             file: BufReader::with_capacity(4, file),
             size,
-            frame_size,
+            payload_size,
             offset: 0,
         };
 

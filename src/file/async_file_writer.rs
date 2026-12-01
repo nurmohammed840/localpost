@@ -13,7 +13,7 @@ impl AsyncFileWriter {
     {
         assert!(flush_threshold > 0);
 
-        let cap = flush_threshold.div_ceil(file.frame_size().into());
+        let cap = flush_threshold.div_ceil(file.payload_size().into());
         let (tx, rx) = flume::bounded(cap);
 
         let task = move || {
