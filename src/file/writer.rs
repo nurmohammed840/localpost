@@ -92,8 +92,7 @@ impl<T: Write + Seek> FileWriter<T> {
 
         self.chunks.clear();
         self.total_bytes = 0;
-
-        Ok(())
+        self.file.flush()
     }
 }
 

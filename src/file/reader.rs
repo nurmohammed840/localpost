@@ -57,7 +57,7 @@ impl FileReader<File> {
             FileReader {
                 file: BufReader::with_capacity(capacity, file),
                 size,
-                frame_size,
+                frame_size: frame_size - 4,
                 offset: 0,
             },
             FileInfo {
