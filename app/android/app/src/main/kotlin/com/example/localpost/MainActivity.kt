@@ -261,7 +261,7 @@ class MainActivity : FlutterActivity() {
                     return@runOnUiThread
                 }
                 try {
-                    result.success(mapOf("fd" to fd, "name" to name, "isExist" to isExist))
+                    result.success(mapOf("fd" to fd, "isExist" to isExist))
                 } catch (e: Exception) {
                     closeFd(fd)
                     Thread { discard() }.start()

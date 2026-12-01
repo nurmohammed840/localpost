@@ -115,7 +115,7 @@ class FileDownload(
     late ResTask task;
 
     try {
-      if (true) {
+      if (kReleaseMode) {
         final file = await _openFile(info.fileName);
         final (_, t) = await request.receive(file: file, status: status);
         task = t;

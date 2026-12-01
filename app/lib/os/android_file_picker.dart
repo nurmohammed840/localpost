@@ -16,16 +16,14 @@ class PickedFile {
 class DownloadFile {
   const DownloadFile({
     required this.fd,
-    required this.name,
     required this.isExist,
   });
 
   final int fd;
-  final String name;
   final bool isExist;
 
   @override
-  String toString() => 'DownloadFile(fd: $fd, name: $name, isExist: $isExist)';
+  String toString() => 'DownloadFile(fd: $fd, isExist: $isExist)';
 }
 
 class AndroidFilePicker {
@@ -40,8 +38,6 @@ class AndroidFilePicker {
     return PickedFile(fd: res['fd'] as int, name: res['name'] as String);
   }
 
-  /// Opens or creates [name] in the public Downloads directory and returns a
-  /// writable, detached file descriptor. There is no finish/abort step.
   static Future<DownloadFile> createDownload({required String name}) async {
     final res = await _channel.invokeMapMethod<String, dynamic>(
       'createDownload',
@@ -50,7 +46,6 @@ class AndroidFilePicker {
 
     return DownloadFile(
       fd: res!['fd'] as int,
-      name: res['name'] as String,
       isExist: res['isExist'] as bool,
     );
   }
