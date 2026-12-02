@@ -4,8 +4,6 @@ on:
   release:
     types: [published]
 
-# Build jobs only need to read the repository. The final job needs write access
-# to attach the generated packages to the published GitHub Release.
 permissions:
   contents: read
 
@@ -17,8 +15,6 @@ jobs:
   android:
     name: Android APKs
     runs-on: ubuntu-latest
-    # The Flutter app lives in app/ at the repo root. `run` steps execute there
-    # by default; `uses` steps and artifact paths are still relative to the repo root.
     defaults:
       run:
         working-directory: app
@@ -35,8 +31,12 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          # Package IDs are space-separated; setup-android installs each one.
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 cmake;3.22.1 ndk;29.0.14206865'
+          packages: |
+            platform-tools
+            platforms;android-36
+            build-tools;36.0.0
+            cmake;3.22.1
+            ndk;29.0.14206865
 
       - name: Configure Android NDK environment
         shell: bash
@@ -99,8 +99,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v6
 
-      - name: Set up Rust (FRB native library)
-        uses: dtolnay/rust-toolchain@stable
+      - name: Set up Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+          target: x86_64-pc-windows-msvc
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -121,7 +124,7 @@ jobs:
         run: flutter pub get
 
       - name: Build Windows release
-        run: flutter build windows --release
+        run: flutter build windows --release -v
 
       - name: Package Windows release with a friendly executable name
         shell: pwsh
@@ -134,8 +137,6 @@ jobs:
           New-Item -ItemType Directory -Force -Path "dist/localpost" | Out-Null
           Copy-Item -Path "$releaseDir/*" -Destination "dist/localpost" -Recurse -Force
 
-          # Flutter normally produces one app executable at the release root.
-          # Rename it in the distributable package, without changing the build output.
           $executables = @(Get-ChildItem -Path "dist/localpost" -Filter "*.exe" -File)
           if ($executables.Count -eq 1 -and $executables[0].Name -ne "localpost.exe") {
             Rename-Item -Path $executables[0].FullName -NewName "localpost.exe"
@@ -197,8 +198,6 @@ jobs:
           mkdir -p dist
           cp -a build/linux/x64/release/bundle dist/localpost
 
-          # Rename the app executable only when there is exactly one executable
-          # at the bundle root. Libraries and plugin files keep their original names.
           mapfile -t executables < <(find dist/localpost -maxdepth 1 -type f -executable -print)
           if [ "${#executables[@]}" -eq 1 ] && [ "$(basename "${executables[0]}")" != "localpost" ]; then
             mv "${executables[0]}" dist/localpost/localpost
