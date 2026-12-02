@@ -163,18 +163,18 @@ impl<'a> AckFilter<'a> {
 
 #[derive(Debug, Default)]
 pub struct LostList {
-    set: Vec<Payload>,
+    set: Vec<DataFrame>,
 }
 
 impl LostList {
     fn add_lost_frames(&mut self, other: impl IntoIterator<Item = Payload>) {
-        self.set.extend(other);
+        self.set.extend(other.into_iter().map(|p| p.data));
         self.set
-            .sort_unstable_by_key(|payload| Reverse(payload.data.no()));
+            .sort_unstable_by_key(|payload| Reverse(payload.no()));
     }
 
     pub fn pop(&mut self) -> Option<DataFrame> {
-        self.set.pop().map(|payload| payload.data)
+        self.set.pop()
     }
 
     pub fn len(&self) -> usize {
@@ -185,10 +185,8 @@ impl LostList {
         self.set.is_empty()
     }
 
-    pub fn mark_as_complete(&mut self, ack: &AckFrame) -> Option<Instant> {
-        let mut filter = AckFilter::new(ack);
-        self.set.retain(|p| filter.retain(p));
-        filter.rtt
+    pub fn mark_as_complete(&mut self, ack: &AckFrame) {
+        self.set.retain(|p| !ack.is_acked(p.no()));
     }
 }
 
