@@ -111,17 +111,15 @@ where
                 return Ok(());
             }
 
-            let rtts = ack?.map(|ack| {
+            let rtt = ack?.and_then(|ack| {
                 status.on_ack(&ack);
-
                 self.last_seen = Instant::now();
-                self.outgoing
-                    .mark_as_complete(&ack)
-                    .into_iter()
-                    .chain(self.lost_list.mark_as_complete(ack))
+
+                self.lost_list.mark_as_complete(&ack);
+                self.outgoing.mark_as_complete(ack)
             });
 
-            for rtt in rtts.into_iter().flatten() {
+            if let Some(rtt) = rtt {
                 self.rtt_estimator.update(rtt.elapsed());
             }
 
