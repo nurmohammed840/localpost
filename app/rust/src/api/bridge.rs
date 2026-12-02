@@ -266,6 +266,13 @@ impl ResFile {
     }
 
     #[frb(sync)]
+    #[cfg(not(target_os = "android"))]
+    pub fn open(_fd: i32, _truncate: bool) -> Result<Self> {
+        unreachable!()
+    }
+
+    #[frb(sync)]
+    #[cfg(target_os = "android")]
     pub fn open(fd: i32, truncate: bool) -> Result<Self> {
         use std::io::{Seek, SeekFrom};
         use std::os::fd::FromRawFd;
