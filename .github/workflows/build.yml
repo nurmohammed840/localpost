@@ -27,20 +27,22 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          # Package IDs are space-separated; setup-android installs each one.
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 cmake;3.22.1 ndk;29.0.14206865'
 
-      - name: Install Android SDK packages
+      - name: Configure Android NDK environment
         shell: bash
         run: |
           NDK_VERSION="29.0.14206865"
-          sdkmanager --install \
-            "platform-tools" \
-            "platforms;android-36" \
-            "build-tools;36.0.0" \
-            "cmake;3.22.1" \
-            "ndk;${NDK_VERSION}"
+          NDK_PATH="${ANDROID_SDK_ROOT}/ndk/${NDK_VERSION}"
 
-          NDK_PATH="${ANDROID_HOME}/ndk/${NDK_VERSION}"
+          if [ ! -d "${NDK_PATH}" ]; then
+            echo "Android NDK ${NDK_VERSION} was not installed at ${NDK_PATH}" >&2
+            exit 1
+          fi
+
           echo "ANDROID_NDK_HOME=${NDK_PATH}" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=${NDK_PATH}" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_LATEST_HOME=${NDK_PATH}" >> "$GITHUB_ENV"
