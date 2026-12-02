@@ -16,6 +16,9 @@ jobs:
   android:
     name: Android APKs
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
@@ -59,15 +62,12 @@ jobs:
           cache: true
 
       - name: Get dependencies
-        working-directory: app
         run: flutter pub get
 
       - name: Build split-per-ABI APKs
-        working-directory: app
         run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
 
       - name: Give APKs release-friendly names
-        working-directory: app
         shell: bash
         run: |
           mkdir -p dist
@@ -88,6 +88,9 @@ jobs:
   windows:
     name: Windows release
     runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: app
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
@@ -102,7 +105,6 @@ jobs:
           cache: true
 
       - name: Enable Windows desktop and create platform files if missing
-        working-directory: app
         shell: pwsh
         run: |
           flutter config --enable-windows-desktop
@@ -111,15 +113,12 @@ jobs:
           }
 
       - name: Get dependencies
-        working-directory: app
         run: flutter pub get
 
       - name: Build Windows release
-        working-directory: app
         run: flutter build windows --release
 
       - name: Package Windows release with a friendly executable name
-        working-directory: app
         shell: pwsh
         run: |
           $releaseDir = "build/windows/x64/runner/Release"
@@ -152,6 +151,9 @@ jobs:
   linux:
     name: Linux release
     runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: app
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
@@ -171,7 +173,6 @@ jobs:
           cache: true
 
       - name: Enable Linux desktop and create platform files if missing
-        working-directory: app
         run: |
           flutter config --enable-linux-desktop
           if [ ! -d linux ]; then
@@ -179,15 +180,12 @@ jobs:
           fi
 
       - name: Get dependencies
-        working-directory: app
         run: flutter pub get
 
       - name: Build Linux release
-        working-directory: app
         run: flutter build linux --release
 
       - name: Package Linux release with a friendly executable name
-        working-directory: app
         shell: bash
         run: |
           mkdir -p dist
