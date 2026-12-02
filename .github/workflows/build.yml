@@ -16,6 +16,8 @@ jobs:
   android:
     name: Android APKs
     runs-on: ubuntu-latest
+    # The Flutter app lives in app/ at the repo root. `run` steps execute there
+    # by default; `uses` steps and artifact paths are still relative to the repo root.
     defaults:
       run:
         working-directory: app
@@ -231,3 +233,17 @@ jobs:
           tag_name: ${{ github.event.release.tag_name }}
           files: dist/*
           fail_on_unmatched_files: true
+
+      - name: Delete APKs from older releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName' |
+          while read -r tag; do
+            [ "$tag" = "$RELEASE_TAG" ] && continue
+            gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets \
+              --jq '.assets[].name | select(endswith(".apk"))' |
+            while read -r asset; do
+              gh release delete-asset "$tag" "$asset" --repo "$GITHUB_REPOSITORY" --yes
+            done
+          done
