@@ -11,6 +11,7 @@ permissions:
 
 env:
   RELEASE_TAG: ${{ github.event.release.tag_name }}
+  FLUTTER_VERSION: '3.47.0'
 
 jobs:
   android:
@@ -61,6 +62,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
       - name: Get dependencies
@@ -104,6 +106,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
       - name: Enable Windows desktop and create platform files if missing
@@ -172,6 +175,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
       - name: Enable Linux desktop and create platform files if missing
