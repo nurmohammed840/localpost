@@ -332,7 +332,7 @@ Future<ResFile> _openFile(String name) async {
 }
 
 Future<ResFileReader?> _pickResFile() async {
-  const frameSize = 1500 - (20 + 8);
+  final frameSize = Settings.safeFrameSize();
 
   if (Platform.isAndroid) {
     final picked = await AndroidFilePicker.pickFile();

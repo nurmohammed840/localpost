@@ -15,12 +15,20 @@ class Settings extends StatelessWidget {
   static final THEME = CreateState(ThemeMode.dark);
   static final AUTO_RECEIVE = CreateState(true);
 
+  static final MTU = CreateState(1500);
+
   static Future load() async {
     final isDark = await store.getBool("Settings.isDark") ?? true;
     final isAutoReceive = await store.getBool("Settings.autoReceive") ?? true;
+    final mtu = await store.getInt("Settings.mtu") ?? 1500;
 
     THEME.set(isDark == true ? .dark : .light);
     AUTO_RECEIVE.set(isAutoReceive);
+    MTU.set(_MTU.get(mtu));
+  }
+
+  static int safeFrameSize() {
+    return MTU.value - (20 + 8);
   }
 
   @override
@@ -83,4 +91,16 @@ class Settings extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _MTU {
+  static const min = 1200;
+  static const max = 3000;
+
+  static int get(int mtu) => mtu.clamp(min, max);
+
+  // static int? parse(String? text) {
+  //   final mtu = int.tryParse(text ?? "");
+  //   return mtu != null && mtu >= min && mtu <= max ? mtu : null;
+  // }
 }
