@@ -579,7 +579,7 @@ dependencies = [
  "flume",
  "futures",
  "lipi",
- "log",
+ "log 0.4.35 (git+https://github.com/rust-lang/log?rev=992cc4d9)",
  "nio",
  "socket2",
  "sysinfo",
@@ -600,6 +600,11 @@ name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
+
+[[package]]
+name = "log"
+version = "0.4.35"
+source = "git+https://github.com/rust-lang/log?rev=992cc4d9#992cc4d999c612b30d64602d2cc7b816114bb1a0"
 
 [[package]]
 name = "md-5"
@@ -633,7 +638,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1788edb87fdc09c7e26304471e2f5be8cdefb1b6930d6e3985fc02ff53bf86ee"
 dependencies = [
  "libc",
- "log",
+ "log 0.4.35 (registry+https://github.com/rust-lang/crates.io-index)",
  "wasi",
  "windows-sys",
 ]
@@ -655,7 +660,7 @@ dependencies = [
  "getset",
  "libc",
  "linux-raw-sys",
- "log",
+ "log 0.4.35 (registry+https://github.com/rust-lang/crates.io-index)",
  "neli-proc-macros",
  "parking_lot",
 ]
@@ -974,7 +979,7 @@ dependencies = [
  "dispatch2",
  "js-sys",
  "libc",
- "log",
+ "log 0.4.35 (registry+https://github.com/rust-lang/crates.io-index)",
  "objc2",
  "objc2-app-kit",
  "objc2-core-foundation",
@@ -1426,7 +1431,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4f4e661d6ba6f09a768e31c6f3d88f9fac596ad5d376515d598a37b62d220b34"
 dependencies = [
  "futures",
- "log",
+ "log 0.4.35 (registry+https://github.com/rust-lang/crates.io-index)",
  "nohash-hasher",
  "parking_lot",
  "pin-project",

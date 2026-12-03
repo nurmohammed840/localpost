@@ -1,5 +1,5 @@
 use flutter_rust_bridge::frb;
-use localpost::deps::{flume, log};
+use localpost::deps::*;
 use log::{LevelFilter, Log, Metadata, Record};
 use std::sync::LazyLock;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -31,7 +31,7 @@ pub fn init_logger() {
     let lvl = if cfg!(debug_assertions) {
         LevelFilter::Debug
     } else {
-        LevelFilter::Error
+        LevelFilter::Info
     };
 
     log::set_max_level(lvl)

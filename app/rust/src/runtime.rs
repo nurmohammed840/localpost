@@ -1,5 +1,5 @@
-pub use localpost::deps::futures::executor::block_on;
-pub use localpost::deps::nio;
+use localpost::deps::*;
+pub use futures::executor::block_on;
 use std::{
     future::Future,
     sync::{Arc, LazyLock},

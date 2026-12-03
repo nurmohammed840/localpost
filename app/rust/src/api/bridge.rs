@@ -1,19 +1,21 @@
 use std::{fs::File, path::PathBuf, sync::Arc, time::Duration};
 
 use crate::{file::NoopFile, frb_generated::StreamSink, resource::Res, runtime::*};
-use deps::anyhow::{Context, Error, Result};
+use anyhow::{Context, Error, Result};
 use flutter_rust_bridge::frb;
 use localpost::{
-    deps,
+    deps::*,
     endpoint::{self, Connection, Endpoint, FileRequest, Listener, Task},
     file::FileReader,
     receiver::RecvStatus,
     sender::SendStatus,
     status,
 };
+use qrcode::{render::svg, QrCode};
+
+use log::info;
 
 pub use localpost::protocol::{FileInfo, SystemInfo, TransferID};
-use qrcode::{render::svg, QrCode};
 
 #[frb(mirror(SystemInfo))]
 pub struct _SystemInfo {
@@ -91,6 +93,8 @@ impl Server {
             }?;
 
             let addr = listener.tcp.local_addr()?.to_string();
+
+            info!("Listening {addr}");
 
             let svg = QrCode::new(addr.as_bytes())?
                 .render::<svg::Color>()
