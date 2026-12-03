@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:localpost/api.dart';
 import 'package:localpost/core/signal.dart';
 import 'package:localpost/dialog/error_snackbar.dart';
+import 'package:localpost/logger.dart';
 import 'package:localpost/page/settings.dart';
 import 'package:localpost/screen/home.dart';
 import 'package:localpost/screen/transfer.dart';
@@ -12,6 +13,8 @@ import 'package:localpost/theme.dart';
 
 Future main() async {
   await RustLib.init();
+
+  Log.instance.start();
   runApp(const MyApp());
 
   await Settings.load();
