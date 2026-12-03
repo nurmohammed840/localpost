@@ -17,23 +17,31 @@ class LogViewer extends StatelessWidget {
       (_) => ListView.builder(
         reverse: true,
         itemCount: Log.length,
-        itemBuilder: (_, index) {
-          final item = Log.at(Log.length - 1 - index);
-          final time = DateTime.fromMillisecondsSinceEpoch(item.timeMillis);
-          return Padding(
-            padding: const .symmetric(horizontal: 12, vertical: 2),
-            child: SelectableText(
-              style: TextStyle(
-                color: _color(item.level),
-                fontFamily: 'monospace',
-                fontSize: 12,
-              ),
-              '${time.toIso8601String().substring(11, 23)} '
-              '${item.target}: ${item.message}',
-            ),
-          );
-        },
+        itemBuilder: (_, index) => Padding(
+          padding: const .symmetric(horizontal: 12, vertical: 2),
+          child: LogText(Log.at(Log.length - 1 - index)),
+        ),
       ),
+    ),
+  );
+}
+
+class LogText extends StatelessWidget {
+  const new(this.item, {super.key});
+
+  final LogEntry item;
+
+  @override
+  Widget build(_) => SelectableText.rich(
+    style: const TextStyle(fontFamily: 'monospace'),
+    TextSpan(
+      children: [
+        TextSpan(
+          text: '${item.target}: ',
+          style: TextStyle(color: _color(item.level)),
+        ),
+        TextSpan(text: item.message),
+      ],
     ),
   );
 }
