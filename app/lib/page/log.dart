@@ -33,7 +33,7 @@ class LogText extends StatelessWidget {
 
   @override
   Widget build(_) => SelectableText.rich(
-    style: const TextStyle(fontFamily: 'monospace'),
+    style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
     TextSpan(
       children: [
         TextSpan(

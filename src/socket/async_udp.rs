@@ -1,5 +1,6 @@
 use super::AsyncDatagramSocket;
 use futures::FutureExt;
+use log::trace;
 use std::{
     cell::Cell,
     future::poll_fn,
@@ -23,6 +24,12 @@ impl TryFrom<std::net::UdpSocket> for UdpSocket {
 
         s.set_send_buffer_size(16 * 1024 * 1024)?;
         s.set_recv_buffer_size(32 * 1024 * 1024)?;
+
+        trace!(
+            "SNDBUF: {}; RCVBUF: {}",
+            s.send_buffer_size()?,
+            s.recv_buffer_size()?
+        );
 
         Ok(Self {
             socket: nio::net::UdpSocket::from_std(socket)?,
