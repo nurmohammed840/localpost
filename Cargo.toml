@@ -17,6 +17,7 @@ yamux = "0.14"
 fastrand = "2"
 flume = "0.12"
 socket2 = "0.6"
+log = "0.4"
 
 [profile.release]
 strip = true

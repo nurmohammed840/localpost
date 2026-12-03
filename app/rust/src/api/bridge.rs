@@ -72,6 +72,7 @@ pub enum SendError {
 #[frb(init)]
 pub fn init_app() {
     init_async_runtime();
+    super::logger::init_logger();
 }
 
 #[frb(opaque)]

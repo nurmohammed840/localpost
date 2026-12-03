@@ -3,6 +3,7 @@ pub mod deps {
     pub use anyhow;
     pub use futures;
     pub use nio;
+    pub use log;
 }
 
 pub mod discover;
