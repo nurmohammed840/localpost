@@ -1,10 +1,8 @@
 use flutter_rust_bridge::frb;
-use localpost::deps::log;
-use std::collections::VecDeque;
-use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
-
+use localpost::deps::{flume, log};
 use log::{LevelFilter, Log, Metadata, Record};
+use std::sync::LazyLock;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::frb_generated::StreamSink;
 
@@ -65,24 +63,43 @@ pub fn get_log_level() -> LogLevel {
 
 pub fn create_log_stream(sink: StreamSink<LogEntry>) {
     init_logger();
-    let mut st = STATE.lock().unwrap();
-    for e in st.backlog.drain(..) {
-        let _ = sink.add(e);
+    for entry in CHANNEL.rx.iter() {
+        if sink.add(entry).is_err() {
+            break;
+        }
     }
-    st.sink = Some(sink);
 }
 
-// ----------------------------------------
-
-struct State {
-    sink: Option<StreamSink<LogEntry>>,
-    backlog: VecDeque<LogEntry>,
+impl<'a> From<&Record<'a>> for LogEntry {
+    fn from(r: &Record) -> Self {
+        Self {
+            time_millis: SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_millis() as i64)
+                .unwrap_or(0),
+            level: match r.level() {
+                log::Level::Error => LogLevel::Error,
+                log::Level::Warn => LogLevel::Warn,
+                log::Level::Info => LogLevel::Info,
+                log::Level::Debug => LogLevel::Debug,
+                log::Level::Trace => LogLevel::Trace,
+            },
+            target: r.target().to_string(),
+            message: r.args().to_string(),
+        }
+    }
 }
 
-const BACKLOG_MAX: usize = 1000;
-static STATE: Mutex<State> = Mutex::new(State {
-    sink: None,
-    backlog: VecDeque::new(),
+// --------------------------------------------------
+
+struct Channel<T> {
+    tx: flume::Sender<T>,
+    rx: flume::Receiver<T>,
+}
+
+static CHANNEL: LazyLock<Channel<LogEntry>> = LazyLock::new(|| {
+    let (tx, rx) = flume::bounded(1000);
+    Channel { tx, rx }
 });
 
 struct DartLogger {}
@@ -97,38 +114,7 @@ impl Log for DartLogger {
         if !self.enabled(r.metadata()) {
             return;
         }
-
-        let entry = LogEntry {
-            time_millis: SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map(|d| d.as_millis() as i64)
-                .unwrap_or(0),
-            level: match r.level() {
-                log::Level::Error => LogLevel::Error,
-                log::Level::Warn => LogLevel::Warn,
-                log::Level::Info => LogLevel::Info,
-                log::Level::Debug => LogLevel::Debug,
-                log::Level::Trace => LogLevel::Trace,
-            },
-            target: r.target().to_string(),
-            message: r.args().to_string(),
-        };
-
-        if let Ok(mut st) = STATE.lock() {
-            let sink_closed = match &st.sink {
-                Some(sink) => sink.add(entry).is_err(),
-                None => {
-                    if st.backlog.len() >= BACKLOG_MAX {
-                        st.backlog.pop_front();
-                    }
-                    st.backlog.push_back(entry);
-                    false
-                }
-            };
-            if sink_closed {
-                st.sink = None;
-            }
-        }
+        let _ = CHANNEL.tx.try_send(LogEntry::from(r));
     }
 
     fn flush(&self) {}

@@ -17,9 +17,9 @@ class LogViewer extends StatelessWidget {
 class FilterLog extends StatelessWidget {
   const new({super.key});
 
-  static final logLevelLabels = {
-    for (final l in LogLevel.values)
-      l: l.name[0].toUpperCase() + l.name.substring(1),
+  static final labels = {
+    for (final value in LogLevel.values)
+      value: value.name[0].toUpperCase() + value.name.substring(1),
   };
 
   @override
@@ -28,16 +28,13 @@ class FilterLog extends StatelessWidget {
     position: .under,
     icon: const Icon(Icons.filter_list),
     onSelected: (l) => setLogLevel(level: l),
-    itemBuilder: (_) {
-      final current = getLogLevel();
-      return [
-        for (final MapEntry(key: l, value: label) in logLevelLabels.entries)
-          CheckedPopupMenuItem(
-            value: l,
-            checked: l == current,
-            child: Text(label),
-          ),
-      ];
-    },
+    itemBuilder: (_) => [
+      for (final log in labels.entries)
+        CheckedPopupMenuItem(
+          value: log.key,
+          checked: log.key == getLogLevel(),
+          child: Text(log.value),
+        ),
+    ],
   );
 }

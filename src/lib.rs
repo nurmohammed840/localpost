@@ -4,6 +4,7 @@ pub mod deps {
     pub use futures;
     pub use nio;
     pub use log;
+    pub use flume;
 }
 
 pub mod discover;
