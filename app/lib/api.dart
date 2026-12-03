@@ -147,6 +147,7 @@ class const Connection(
   final String peerAddr,
   final ResEndpoint endpoint,
   final SystemInfo systemInfo,
+  final int mss,
 ) {
   Future disconnect() async {
     try {
@@ -170,7 +171,7 @@ class const Connection(
     void setStats() => upload?.STATS.set(status.read());
 
     try {
-      final file = await _pickResFile();
+      final file = await _pickResFile(mss);
       if (file == null) return;
 
       upload = FileUpload(FormattedFileInfo(file.info()), systemInfo);
@@ -225,7 +226,7 @@ Future runServer({int port = 53971}) async {
       (conn) async {
         final (connection, systemInfo) = conn;
         try {
-          final (endpoint, peerAddr) = await connection.handshake();
+          final (endpoint, peerAddr, mss) = await connection.handshake();
           final peerServerAddr = "${peerAddr.split(':')[0]}:${systemInfo.port}";
 
           final conn = Connection(
@@ -233,6 +234,7 @@ Future runServer({int port = 53971}) async {
             peerAddr,
             endpoint,
             systemInfo,
+            mss,
           );
 
           CONNECTIONS.update((list) => list.add(conn));
@@ -264,7 +266,7 @@ Future openConnection(String peerServerAddr, {int timeoutMs = 3 * 1000}) async {
       throw "Cannot connect to self";
     }
 
-    final (endpoint, systemInfo) = await ResEndpoint.open(
+    final (endpoint, systemInfo, mss) = await ResEndpoint.open(
       addr: peerServerAddr,
       timeoutMs: BigInt.from(timeoutMs),
       serverPort: myServer.port,
@@ -275,6 +277,7 @@ Future openConnection(String peerServerAddr, {int timeoutMs = 3 * 1000}) async {
       peerServerAddr,
       endpoint,
       systemInfo,
+      mss,
     );
 
     CONNECTIONS.update((list) => list.add(conn));
@@ -331,9 +334,7 @@ Future<ResFile> _openFile(String name) async {
   return ResFile.create(name: name, truncate: false);
 }
 
-Future<ResFileReader?> _pickResFile() async {
-  final frameSize = Settings.safeFrameSize();
-
+Future<ResFileReader?> _pickResFile(int frameSize) async {
   if (Platform.isAndroid) {
     final picked = await AndroidFilePicker.pickFile();
     if (picked == null) return null;

@@ -125,11 +125,13 @@ pub struct ResConnection {
 }
 
 impl ResConnection {
-    pub fn handshake(self) -> Result<(ResEndpoint, String)> {
+    pub fn handshake(self) -> Result<(ResEndpoint, String, u32)> {
         run(async move || {
             let endpoint = self.conn.take().handshake().await?;
             let peer_addr = endpoint.peer_addr();
-            Ok((endpoint.into(), peer_addr.to_string()))
+
+            let mss = endpoint.tcp_mss();
+            Ok((endpoint.into(), peer_addr.to_string(), mss))
         })
     }
 }
@@ -144,13 +146,14 @@ impl ResEndpoint {
         addr: String,
         timeout_ms: u64,
         server_port: u16,
-    ) -> Result<(ResEndpoint, SystemInfo)> {
+    ) -> Result<(ResEndpoint, SystemInfo, u32)> {
         run(async move || {
             let (endpoint, info) =
                 Endpoint::open_with_timeout(addr, Duration::from_millis(timeout_ms), server_port)
                     .await?;
 
-            Ok((endpoint.into(), info))
+            let mss = endpoint.tcp_mss();
+            Ok((endpoint.into(), info, mss))
         })
     }
 

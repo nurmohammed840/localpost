@@ -82,7 +82,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 }
 
 abstract class RustLibApi extends BaseApi {
-  Future<(ResEndpoint, String)> crateApiBridgeResConnectionHandshake({
+  Future<(ResEndpoint, String, int)> crateApiBridgeResConnectionHandshake({
     required ResConnection that,
   });
 
@@ -92,7 +92,7 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiBridgeResEndpointDisconnect({required ResEndpoint that});
 
-  Future<(ResEndpoint, SystemInfo)> crateApiBridgeResEndpointOpen({
+  Future<(ResEndpoint, SystemInfo, int)> crateApiBridgeResEndpointOpen({
     required String addr,
     required BigInt timeoutMs,
     required int serverPort,
@@ -268,7 +268,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   });
 
   @override
-  Future<(ResEndpoint, String)> crateApiBridgeResConnectionHandshake({
+  Future<(ResEndpoint, String, int)> crateApiBridgeResConnectionHandshake({
     required ResConnection that,
   }) {
     return handler.executeNormal(
@@ -288,7 +288,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: SseCodec(
           decodeSuccessData:
-              sse_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_endpoint_string,
+              sse_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_endpoint_string_u_32,
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiBridgeResConnectionHandshakeConstMeta,
@@ -385,7 +385,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<(ResEndpoint, SystemInfo)> crateApiBridgeResEndpointOpen({
+  Future<(ResEndpoint, SystemInfo, int)> crateApiBridgeResEndpointOpen({
     required String addr,
     required BigInt timeoutMs,
     required int serverPort,
@@ -406,7 +406,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: SseCodec(
           decodeSuccessData:
-              sse_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_endpoint_system_info,
+              sse_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_endpoint_system_info_u_32,
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiBridgeResEndpointOpenConstMeta,
@@ -1631,38 +1631,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  (ResEndpoint, String)
-  dco_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_endpoint_string(
+  (ResEndpoint, String, int)
+  dco_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_endpoint_string_u_32(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2) {
-      throw Exception('Expected 2 elements, got ${arr.length}');
+    if (arr.length != 3) {
+      throw Exception('Expected 3 elements, got ${arr.length}');
     }
     return (
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerResEndpoint(
         arr[0],
       ),
       dco_decode_String(arr[1]),
+      dco_decode_u_32(arr[2]),
     );
   }
 
   @protected
-  (ResEndpoint, SystemInfo)
-  dco_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_endpoint_system_info(
+  (ResEndpoint, SystemInfo, int)
+  dco_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_endpoint_system_info_u_32(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2) {
-      throw Exception('Expected 2 elements, got ${arr.length}');
+    if (arr.length != 3) {
+      throw Exception('Expected 3 elements, got ${arr.length}');
     }
     return (
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerResEndpoint(
         arr[0],
       ),
       dco_decode_system_info(arr[1]),
+      dco_decode_u_32(arr[2]),
     );
   }
 
@@ -2270,8 +2272,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  (ResEndpoint, String)
-  sse_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_endpoint_string(
+  (ResEndpoint, String, int)
+  sse_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_endpoint_string_u_32(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -2280,12 +2282,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           deserializer,
         );
     var var_field1 = sse_decode_String(deserializer);
-    return (var_field0, var_field1);
+    var var_field2 = sse_decode_u_32(deserializer);
+    return (var_field0, var_field1, var_field2);
   }
 
   @protected
-  (ResEndpoint, SystemInfo)
-  sse_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_endpoint_system_info(
+  (ResEndpoint, SystemInfo, int)
+  sse_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_endpoint_system_info_u_32(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -2294,7 +2297,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           deserializer,
         );
     var var_field1 = sse_decode_system_info(deserializer);
-    return (var_field0, var_field1);
+    var var_field2 = sse_decode_u_32(deserializer);
+    return (var_field0, var_field1, var_field2);
   }
 
   @protected
@@ -2937,8 +2941,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_endpoint_string(
-    (ResEndpoint, String) self,
+  sse_encode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_endpoint_string_u_32(
+    (ResEndpoint, String, int) self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -2947,12 +2951,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       serializer,
     );
     sse_encode_String(self.$2, serializer);
+    sse_encode_u_32(self.$3, serializer);
   }
 
   @protected
   void
-  sse_encode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_endpoint_system_info(
-    (ResEndpoint, SystemInfo) self,
+  sse_encode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_res_endpoint_system_info_u_32(
+    (ResEndpoint, SystemInfo, int) self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -2961,6 +2966,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       serializer,
     );
     sse_encode_system_info(self.$2, serializer);
+    sse_encode_u_32(self.$3, serializer);
   }
 
   @protected
@@ -3097,7 +3103,7 @@ class ResConnectionImpl extends RustOpaque implements ResConnection {
         RustLib.instance.api.rust_arc_decrement_strong_count_ResConnectionPtr,
   );
 
-  Future<(ResEndpoint, String)> handshake() =>
+  Future<(ResEndpoint, String, int)> handshake() =>
       RustLib.instance.api.crateApiBridgeResConnectionHandshake(that: this);
 }
 

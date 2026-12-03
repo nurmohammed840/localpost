@@ -2,7 +2,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:localpost/core/signal.dart';
-import 'package:localpost/dialog/promp_mtu.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -16,18 +15,12 @@ class Settings extends StatelessWidget {
   static final THEME = CreateState(ThemeMode.dark);
   static final AUTO_RECEIVE = CreateState(true);
 
-  static final MTU = CreateState(1500);
-
-  static int safeFrameSize() => _MTU.clamp(MTU.value) - (20 + 8);
-
   static Future load() async {
     final isDark = await store.getBool("Settings.isDark") ?? true;
     final isAutoReceive = await store.getBool("Settings.autoReceive") ?? true;
-    final mtu = await store.getInt("Settings.mtu") ?? 1500;
 
     THEME.set(isDark == true ? .dark : .light);
     AUTO_RECEIVE.set(isAutoReceive);
-    MTU.set(_MTU.clamp(mtu));
   }
 
   @override
@@ -63,25 +56,6 @@ class Settings extends StatelessWidget {
           ),
         ),
 
-        MTU.watch(
-          (ctx) => ListTile(
-            leading: const Icon(Icons.network_check),
-            title: const Text("MTU"),
-            subtitle: const Text("Maximum transmission unit (bytes)"),
-            trailing: Text(
-              MTU.value.toString(),
-              style: Theme.of(ctx).textTheme.titleMedium,
-            ),
-            onTap: () async {
-              final val = await promptMTU(ctx, MTU.value);
-              if (val == null) return;
-
-              MTU.set(_MTU.clamp(val));
-              await store.setInt("Settings.mtu", MTU.value);
-            },
-          ),
-        ),
-
         const Divider(),
 
         ListTile(
@@ -109,11 +83,4 @@ class Settings extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _MTU {
-  static const min = 1200;
-  static const max = 3000;
-
-  static int clamp(int mtu) => mtu.clamp(min, max);
 }

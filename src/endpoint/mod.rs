@@ -60,11 +60,15 @@ impl Connection {
     pub async fn handshake(mut self) -> Result<Endpoint> {
         let local_addr = self.stream.local_addr()?;
         handshake::send_hello(&mut self.stream, local_addr.port()).await?;
+
+        let mss = socket2::SockRef::from(self.stream.as_ref()).tcp_mss()?;
+
         Ok(Endpoint {
             local_addr,
             peer_addr: self.stream.peer_addr()?,
             endpoint: mux::Endpoint::server(self.stream),
             mode: Mode::Server,
+            mss,
         })
     }
 }
@@ -73,6 +77,7 @@ pub struct Endpoint {
     endpoint: mux::Endpoint,
     local_addr: SocketAddr,
     peer_addr: SocketAddr,
+    mss: u32,
     mode: Mode,
 }
 
@@ -83,12 +88,15 @@ impl Endpoint {
         handshake::send_hello(&mut stream, port).await?;
         let hello = handshake::read_hello(&mut stream).await?;
 
+        let mss = socket2::SockRef::from(stream.as_ref()).tcp_mss()?;
+
         Ok((
             Self {
                 local_addr: stream.local_addr()?,
                 peer_addr: stream.peer_addr()?,
                 endpoint: mux::Endpoint::client(stream),
                 mode: Mode::Client,
+                mss,
             },
             hello.info,
         ))
@@ -168,6 +176,10 @@ impl Endpoint {
 
     pub const fn peer_addr(&self) -> SocketAddr {
         self.peer_addr
+    }
+
+    pub fn tcp_mss(&self) -> u32 {
+        self.mss
     }
 }
 

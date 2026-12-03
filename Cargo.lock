@@ -646,7 +646,7 @@ dependencies = [
 [[package]]
 name = "mpmc-channel"
 version = "0.0.0"
-source = "git+https://github.com/nurmohammed840/nio#06d20c3826ea3a8611ef9db4e7ad8ccdd1b717e9"
+source = "git+https://github.com/nurmohammed840/nio#62b4e1fab2ac8c63e248741853ba6c00bd4de71c"
 
 [[package]]
 name = "neli"
@@ -680,8 +680,8 @@ dependencies = [
 
 [[package]]
 name = "nio"
-version = "0.2.0-rc.3"
-source = "git+https://github.com/nurmohammed840/nio#06d20c3826ea3a8611ef9db4e7ad8ccdd1b717e9"
+version = "0.2.0-rc.4"
+source = "git+https://github.com/nurmohammed840/nio#62b4e1fab2ac8c63e248741853ba6c00bd4de71c"
 dependencies = [
  "crossbeam-queue",
  "crossbeam-utils",
@@ -697,12 +697,12 @@ dependencies = [
 [[package]]
 name = "nio-future"
 version = "0.0.1"
-source = "git+https://github.com/nurmohammed840/nio#06d20c3826ea3a8611ef9db4e7ad8ccdd1b717e9"
+source = "git+https://github.com/nurmohammed840/nio#62b4e1fab2ac8c63e248741853ba6c00bd4de71c"
 
 [[package]]
 name = "nio-macros"
 version = "0.3.0"
-source = "git+https://github.com/nurmohammed840/nio#06d20c3826ea3a8611ef9db4e7ad8ccdd1b717e9"
+source = "git+https://github.com/nurmohammed840/nio#62b4e1fab2ac8c63e248741853ba6c00bd4de71c"
 dependencies = [
  "quote2",
  "syn 3.0.9",
@@ -711,17 +711,17 @@ dependencies = [
 [[package]]
 name = "nio-metrics"
 version = "0.0.0"
-source = "git+https://github.com/nurmohammed840/nio#06d20c3826ea3a8611ef9db4e7ad8ccdd1b717e9"
+source = "git+https://github.com/nurmohammed840/nio#62b4e1fab2ac8c63e248741853ba6c00bd4de71c"
 
 [[package]]
 name = "nio-task"
 version = "0.2.0"
-source = "git+https://github.com/nurmohammed840/nio#06d20c3826ea3a8611ef9db4e7ad8ccdd1b717e9"
+source = "git+https://github.com/nurmohammed840/nio#62b4e1fab2ac8c63e248741853ba6c00bd4de71c"
 
 [[package]]
 name = "nio-threadpool"
 version = "0.2.0"
-source = "git+https://github.com/nurmohammed840/nio#06d20c3826ea3a8611ef9db4e7ad8ccdd1b717e9"
+source = "git+https://github.com/nurmohammed840/nio#62b4e1fab2ac8c63e248741853ba6c00bd4de71c"
 dependencies = [
  "mpmc-channel",
 ]

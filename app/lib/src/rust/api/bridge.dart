@@ -16,7 +16,7 @@ Future<String?> pickFile({String? fromDir}) =>
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResConnection>>
 abstract class ResConnection implements RustOpaqueInterface {
-  Future<(ResEndpoint, String)> handshake();
+  Future<(ResEndpoint, String, int)> handshake();
 }
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ResEndpoint>>
@@ -25,7 +25,7 @@ abstract class ResEndpoint implements RustOpaqueInterface {
 
   Future<void> disconnect();
 
-  static Future<(ResEndpoint, SystemInfo)> open({
+  static Future<(ResEndpoint, SystemInfo, int)> open({
     required String addr,
     required BigInt timeoutMs,
     required int serverPort,
