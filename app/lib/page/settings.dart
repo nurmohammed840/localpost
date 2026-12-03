@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:localpost/core/signal.dart';
+import 'package:localpost/dialog/promp_mtu.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -17,6 +18,8 @@ class Settings extends StatelessWidget {
 
   static final MTU = CreateState(1500);
 
+  static int safeFrameSize() => _MTU.clamp(MTU.value) - (20 + 8);
+
   static Future load() async {
     final isDark = await store.getBool("Settings.isDark") ?? true;
     final isAutoReceive = await store.getBool("Settings.autoReceive") ?? true;
@@ -24,11 +27,7 @@ class Settings extends StatelessWidget {
 
     THEME.set(isDark == true ? .dark : .light);
     AUTO_RECEIVE.set(isAutoReceive);
-    MTU.set(_MTU.get(mtu));
-  }
-
-  static int safeFrameSize() {
-    return MTU.value - (20 + 8);
+    MTU.set(_MTU.clamp(mtu));
   }
 
   @override
@@ -60,6 +59,25 @@ class Settings extends StatelessWidget {
             onChanged: (value) async {
               AUTO_RECEIVE.set(value);
               return store.setBool("Settings.autoReceive", value);
+            },
+          ),
+        ),
+
+        MTU.watch(
+          (ctx) => ListTile(
+            leading: const Icon(Icons.network_check),
+            title: const Text("MTU"),
+            subtitle: const Text("Maximum transmission unit (bytes)"),
+            trailing: Text(
+              MTU.value.toString(),
+              style: Theme.of(ctx).textTheme.titleMedium,
+            ),
+            onTap: () async {
+              final val = await promptMTU(ctx, MTU.value);
+              if (val == null) return;
+
+              MTU.set(_MTU.clamp(val));
+              await store.setInt("Settings.mtu", MTU.value);
             },
           ),
         ),
@@ -97,10 +115,5 @@ class _MTU {
   static const min = 1200;
   static const max = 3000;
 
-  static int get(int mtu) => mtu.clamp(min, max);
-
-  // static int? parse(String? text) {
-  //   final mtu = int.tryParse(text ?? "");
-  //   return mtu != null && mtu >= min && mtu <= max ? mtu : null;
-  // }
+  static int clamp(int mtu) => mtu.clamp(min, max);
 }
