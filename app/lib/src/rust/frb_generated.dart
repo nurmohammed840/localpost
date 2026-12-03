@@ -70,7 +70,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -25236795;
+  int get rustContentHash => -1998356945;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -170,11 +170,13 @@ abstract class RustLibApi extends BaseApi {
 
   int crateApiBridgeFileInfoNumOfFrames({required FileInfo that});
 
+  LogLevel crateApiLoggerGetLogLevel();
+
   Future<void> crateApiBridgeInitApp();
 
   Future<String?> crateApiBridgePickFile({String? fromDir});
 
-  Future<void> crateApiLoggerSetLogLevel({required LogLevel level});
+  void crateApiLoggerSetLogLevel({required LogLevel level});
 
   RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_ResConnection;
@@ -1075,6 +1077,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  LogLevel crateApiLoggerGetLogLevel() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_log_level,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiLoggerGetLogLevelConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLoggerGetLogLevelConstMeta =>
+      const TaskConstMeta(debugName: "get_log_level", argNames: []);
+
+  @override
   Future<void> crateApiBridgeInitApp() {
     return handler.executeNormal(
       NormalTask(
@@ -1083,7 +1107,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 26,
             port: port_,
           );
         },
@@ -1111,7 +1135,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 26,
+            funcId: 27,
             port: port_,
           );
         },
@@ -1130,18 +1154,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "pick_file", argNames: ["fromDir"]);
 
   @override
-  Future<void> crateApiLoggerSetLogLevel({required LogLevel level}) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
+  void crateApiLoggerSetLogLevel({required LogLevel level}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_log_level(level, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 27,
-            port: port_,
-          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,

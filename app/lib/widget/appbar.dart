@@ -5,6 +5,7 @@ import 'package:localpost/actions.dart';
 import 'package:localpost/api.dart';
 import 'package:localpost/core/signal.dart';
 import 'package:localpost/main.dart';
+import 'package:localpost/page/log.dart';
 import 'package:localpost/page/settings.dart';
 import 'package:localpost/widget/qrcode.dart';
 
@@ -82,6 +83,17 @@ List<PopupMenuItem<dynamic>> menuList(BuildContext ctx) {
         child: const Text('Scan QR'),
         onTap: () => scanQR(ctx),
       ),
+
+    popupMenuItem(
+      icon: const Icon(Icons.history),
+      child: const Text('Activity Log'),
+      onTap: () async {
+        Navigator.push(
+          ctx,
+          MaterialPageRoute(builder: (_) => const LogViewer()),
+        );
+      },
+    ),
   ];
 }
 

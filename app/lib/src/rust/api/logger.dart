@@ -11,8 +11,10 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `enabled`, `flush`, `fmt`, `fmt`, `log`
 // These functions are ignored (category: IgnoreBecauseExplicitAttribute): `init_logger`
 
-Future<void> setLogLevel({required LogLevel level}) =>
+void setLogLevel({required LogLevel level}) =>
     RustLib.instance.api.crateApiLoggerSetLogLevel(level: level);
+
+LogLevel getLogLevel() => RustLib.instance.api.crateApiLoggerGetLogLevel();
 
 Stream<LogEntry> createLogStream() =>
     RustLib.instance.api.crateApiLoggerCreateLogStream();

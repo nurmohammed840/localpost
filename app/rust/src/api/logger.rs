@@ -39,6 +39,7 @@ pub fn init_logger() {
     log::set_max_level(lvl)
 }
 
+#[frb(sync)]
 pub fn set_log_level(level: LogLevel) {
     log::set_max_level(match level {
         LogLevel::Off => LevelFilter::Off,
@@ -48,6 +49,18 @@ pub fn set_log_level(level: LogLevel) {
         LogLevel::Debug => LevelFilter::Debug,
         LogLevel::Trace => LevelFilter::Trace,
     });
+}
+
+#[frb(sync)]
+pub fn get_log_level() -> LogLevel {
+    match log::max_level() {
+        LevelFilter::Off => LogLevel::Off,
+        LevelFilter::Error => LogLevel::Error,
+        LevelFilter::Warn => LogLevel::Warn,
+        LevelFilter::Info => LogLevel::Info,
+        LevelFilter::Debug => LogLevel::Debug,
+        LevelFilter::Trace => LogLevel::Trace,
+    }
 }
 
 pub fn create_log_stream(sink: StreamSink<LogEntry>) {
