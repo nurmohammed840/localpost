@@ -68,12 +68,12 @@ class FilterLog extends StatelessWidget {
     tooltip: "Filter Log",
     position: .under,
     icon: const Icon(Icons.filter_list),
-    onSelected: (l) => setLogLevel(level: l),
+    onSelected: Log.setLogLvl,
     itemBuilder: (_) => [
       for (final log in labels.entries)
         CheckedPopupMenuItem(
           value: log.key,
-          checked: log.key == getLogLevel(),
+          checked: log.key == Log.lvl.value,
           child: Text(log.value),
         ),
     ],

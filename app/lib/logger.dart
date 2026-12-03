@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
+import 'package:localpost/core/signal.dart';
 import 'package:localpost/src/rust/api/logger.dart';
 
 class Log extends ChangeNotifier {
@@ -10,13 +11,30 @@ class Log extends ChangeNotifier {
   static int get length => instance.queue.length;
   static LogEntry at(int i) => instance.queue.elementAt(i);
 
-  static void error(String message) => instance.log(.error, message);
-  static void warn(String message) => instance.log(.warn, message);
-  static void info(String message) => instance.log(.info, message);
-  static void debug(String message) => instance.log(.debug, message);
-  static void trace(String message) => instance.log(.trace, message);
+  static void error(String message, {String target = 'dart'}) =>
+      instance.log(.error, message, target);
 
-  void log(LogLevel level, String message, {String target = 'dart'}) {
+  static void warn(String message, {String target = 'dart'}) =>
+      instance.log(.warn, message, target);
+
+  static void info(String message, {String target = 'dart'}) =>
+      instance.log(.info, message, target);
+
+  static void debug(String message, {String target = 'dart'}) =>
+      instance.log(.debug, message, target);
+
+  static void trace(String message, {String target = 'dart'}) =>
+      instance.log(.trace, message, target);
+
+  static final lvl = CreateState(LogLevel.off);
+
+  static void setLogLvl(LogLevel l) {
+    lvl.set(l);
+    setLogLevel(level: l);
+  }
+
+  void log(LogLevel level, String message, String target) {
+    if (!enabled(level)) return;
     add(
       LogEntry(
         timeMillis: DateTime.now().millisecondsSinceEpoch,
@@ -33,8 +51,12 @@ class Log extends ChangeNotifier {
   Timer? _notifyTimer;
   StreamSubscription<LogEntry>? _sub;
 
+  bool enabled(LogLevel level) =>
+      level != .off && level.index <= lvl.value.index;
+
   void start() {
     if (_sub != null) return;
+    lvl.set(getLogLevel());
     _sub = createLogStream().listen(add);
   }
 
