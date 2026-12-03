@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:localpost/core/signal.dart';
+import 'package:localpost/logger.dart';
 import 'package:localpost/src/rust/api/logger.dart';
 
 class LogViewer extends StatelessWidget {
@@ -11,8 +13,39 @@ class LogViewer extends StatelessWidget {
       actionsPadding: const .only(right: 12),
       actions: const [FilterLog()],
     ),
+    body: Log.instance.watch(
+      (_) => ListView.builder(
+        reverse: true,
+        itemCount: Log.length,
+        itemBuilder: (_, index) {
+          final item = Log.at(Log.length - 1 - index);
+          final time = DateTime.fromMillisecondsSinceEpoch(item.timeMillis);
+          return Padding(
+            padding: const .symmetric(horizontal: 12, vertical: 2),
+            child: SelectableText(
+              style: TextStyle(
+                color: _color(item.level),
+                fontFamily: 'monospace',
+                fontSize: 12,
+              ),
+              '${time.toIso8601String().substring(11, 23)} '
+              '${item.target}: ${item.message}',
+            ),
+          );
+        },
+      ),
+    ),
   );
 }
+
+Color _color(LogLevel l) => switch (l) {
+  .off => Colors.grey,
+  .error => Colors.red,
+  .warn => Colors.orange,
+  .info => Colors.green,
+  .debug => Colors.blue,
+  .trace => Colors.grey,
+};
 
 class FilterLog extends StatelessWidget {
   const new({super.key});

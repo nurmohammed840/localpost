@@ -7,6 +7,9 @@ import 'package:localpost/src/rust/api/logger.dart';
 class Log extends ChangeNotifier {
   static final instance = Log();
 
+  static int get length => instance.queue.length;
+  static LogEntry at(int i) => instance.queue.elementAt(i);
+
   static void error(String message) => instance.log(.error, message);
   static void warn(String message) => instance.log(.warn, message);
   static void info(String message) => instance.log(.info, message);
