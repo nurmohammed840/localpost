@@ -149,7 +149,7 @@ class const Connection(
   final SystemInfo systemInfo,
   final int mss,
 ) {
-  int frameSize() => mss;
+  int frameSize() => Settings.frameSizeOr(mss);
 
   Future disconnect() async {
     try {

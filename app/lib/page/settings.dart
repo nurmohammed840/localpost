@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:localpost/core/signal.dart';
+import 'package:localpost/dialog/promp_mtu.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -14,13 +15,24 @@ class Settings extends StatelessWidget {
 
   static final THEME = CreateState(ThemeMode.dark);
   static final AUTO_RECEIVE = CreateState(true);
+  static final MTU = CreateState(_MTU.init);
+  static final MTU_OVERRIDE = CreateState(false);
+
+  static Listenable mtuInputChanged = .merge([MTU, MTU_OVERRIDE]);
+
+  static int frameSizeOr(int frameSize) =>
+      MTU_OVERRIDE.value ? _MTU.clamp(MTU.value) - (20 + 8) : frameSize;
 
   static Future load() async {
     final isDark = await store.getBool("Settings.isDark") ?? true;
     final isAutoReceive = await store.getBool("Settings.autoReceive") ?? true;
+    final mtu = await store.getInt("Settings.mtu") ?? _MTU.init;
+    final mtuOverride = await store.getBool("Settings.mtuOverride") ?? false;
 
     THEME.set(isDark == true ? .dark : .light);
     AUTO_RECEIVE.set(isAutoReceive);
+    MTU.set(_MTU.clamp(mtu));
+    MTU_OVERRIDE.set(mtuOverride);
   }
 
   @override
@@ -56,6 +68,41 @@ class Settings extends StatelessWidget {
           ),
         ),
 
+        MTU_OVERRIDE.watch(
+          (_) => SwitchListTile(
+            secondary: const Icon(Icons.tune),
+            title: const Text("Override MTU"),
+            subtitle: const Text(
+              "Set MTU manually instead of using the discovered value",
+            ),
+            value: MTU_OVERRIDE.value,
+            onChanged: (value) async {
+              MTU_OVERRIDE.set(value);
+              return store.setBool("Settings.mtuOverride", value);
+            },
+          ),
+        ),
+
+        mtuInputChanged.watch(
+          (ctx) => ListTile(
+            enabled: MTU_OVERRIDE.value,
+            leading: const Icon(Icons.straighten),
+            title: const Text("MTU"),
+            subtitle: const Text("Maximum transmission unit (bytes)"),
+            trailing: Text(
+              MTU.value.toString(),
+              style: Theme.of(ctx).textTheme.titleMedium,
+            ),
+            onTap: () async {
+              final val = await promptMTU(ctx, MTU.value);
+              if (val == null) return;
+
+              MTU.set(_MTU.clamp(val));
+              await store.setInt("Settings.mtu", MTU.value);
+            },
+          ),
+        ),
+
         const Divider(),
 
         ListTile(
@@ -83,4 +130,13 @@ class Settings extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _MTU {
+  static const min = 1_000;
+  static const max = 10_000;
+
+  static const init = 1200;
+
+  static int clamp(int mtu) => mtu.clamp(min, max);
 }
