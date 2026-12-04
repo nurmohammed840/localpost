@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:localpost/api.dart';
 import 'package:localpost/core/signal.dart';
@@ -63,15 +66,28 @@ class ConnectionList extends StatelessWidget {
   Widget build(_) => ListView.builder(
     padding: const .all(16),
     itemCount: list.length,
-    itemBuilder: (_, index) => Card(
-      elevation: 0,
-      margin: const .only(bottom: 10),
-      shape: RoundedRectangleBorder(borderRadius: .circular(8)),
-      child: ConnectionWidget(
-        connection: list[index],
-        info: list[index].systemInfo,
-      ),
-    ),
+    itemBuilder: (_, index) {
+      final connection = list[index];
+
+      final child = ConnectionWidget(
+        connection: connection,
+        info: connection.systemInfo,
+      );
+
+      return Card(
+        elevation: 0,
+        margin: const .only(bottom: 10),
+        shape: RoundedRectangleBorder(borderRadius: .circular(8)),
+        child: Platform.isAndroid
+            ? child
+            : DropTarget(
+                child: child,
+                onDragDone: (details) => Future.wait(
+                  details.files.map((f) => connection.sendFileFromPath(f.path)),
+                ),
+              ),
+      );
+    },
   );
 }
 
@@ -112,7 +128,7 @@ class ConnectionWidget extends StatelessWidget {
           child: FilledButton.tonalIcon(
             icon: const Icon(Icons.upload_file),
             label: const Text('Send file'),
-            onPressed: connection.sendFile,
+            onPressed: connection.pickAndSendFile,
           ),
         ),
       ),

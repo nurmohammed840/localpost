@@ -2,7 +2,7 @@
 
 import 'dart:async';
 import 'dart:convert' show utf8;
-import 'dart:io' show Platform;
+import 'dart:io' show Platform, FileSystemEntity;
 
 import 'package:flutter/foundation.dart';
 import 'package:localpost/core/signal.dart';
@@ -149,6 +149,8 @@ class const Connection(
   final SystemInfo systemInfo,
   final int mss,
 ) {
+  int frameSize() => mss;
+
   Future disconnect() async {
     try {
       CONNECTIONS.update(
@@ -163,20 +165,39 @@ class const Connection(
     }
   }
 
-  Future sendFile() async {
-    FileUpload? upload;
+  Future sendFileFromPath(String path) async {
+    try {
+      if (Platform.isAndroid) throw "unreachable";
+
+      if (!await FileSystemEntity.isFile(path)) return;
+      final file = ResFileReader.fromPath(path: path, frameSize: frameSize());
+      await sendFile(file);
+    } catch (error) {
+      showErrorSnackBar(error);
+    }
+  }
+
+  Future pickAndSendFile() async {
+    try {
+      final file = await _pickResFile(frameSize());
+      if (file == null) return;
+      await sendFile(file);
+    } catch (error) {
+      showErrorSnackBar(error);
+    }
+  }
+
+  Future sendFile(ResFileReader file) async {
+    late FileUpload upload;
     Timer? timer;
 
     final status = ResSendStatus();
-    void setStats() => upload?.STATS.set(status.read());
+    void setStats() => upload.STATS.set(status.read());
 
     try {
-      final file = await _pickResFile(mss);
-      if (file == null) return;
-
       upload = FileUpload(FormattedFileInfo(file.info()), systemInfo);
 
-      UPLOADS.update((list) => list.add(upload!));
+      UPLOADS.update((list) => list.add(upload));
 
       final (_, task) = await endpoint.sendFile(file: file, status: status);
 
@@ -191,13 +212,11 @@ class const Connection(
     } on SendError catch (error) {
       switch (error) {
         case SendError_Canceled():
-          upload?.remove();
+          upload.remove();
 
         case SendError_Other(:final field0):
-          upload?.STATE.update((me) => me.error = field0);
+          upload.STATE.update((me) => me.error = field0);
       }
-    } catch (error) {
-      showErrorSnackBar(error);
     } finally {
       timer?.cancel();
       status.dispose();
