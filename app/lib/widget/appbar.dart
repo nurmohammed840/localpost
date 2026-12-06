@@ -86,7 +86,7 @@ List<PopupMenuItem<dynamic>> menuList(BuildContext ctx) {
 
     popupMenuItem(
       icon: const Icon(Icons.history),
-      child: const Text('Activity Log'),
+      child: const Text('Log'),
       onTap: () async {
         Navigator.push(
           ctx,

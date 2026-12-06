@@ -89,10 +89,8 @@ class Settings extends StatelessWidget {
             leading: const Icon(Icons.straighten),
             title: const Text("MTU"),
             subtitle: const Text("Maximum transmission unit (bytes)"),
-            trailing: Text(
-              MTU.value.toString(),
-              style: Theme.of(ctx).textTheme.titleMedium,
-            ),
+            trailing: Text(MTU.value.toString()),
+            leadingAndTrailingTextStyle: Theme.of(ctx).textTheme.titleMedium,
             onTap: () async {
               final val = await promptMTU(ctx, MTU.value);
               if (val == null) return;

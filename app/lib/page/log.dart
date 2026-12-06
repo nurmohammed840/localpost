@@ -9,7 +9,7 @@ class LogViewer extends StatelessWidget {
   @override
   Widget build(_) => Scaffold(
     appBar: AppBar(
-      title: const Text("Activity Log"),
+      title: const Text("Log"),
       actionsPadding: const .only(right: 12),
       actions: const [FilterLog()],
     ),
