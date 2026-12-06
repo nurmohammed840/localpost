@@ -25,7 +25,9 @@ class IPv4Formatter extends TextInputFormatter {
   }
 }
 
-class PortFormatter extends TextInputFormatter {
+class NumberFormatter(final int max) extends TextInputFormatter {
+  static final _digitsOnly = RegExp(r'^[0-9]+$');
+
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue old,
@@ -33,9 +35,12 @@ class PortFormatter extends TextInputFormatter {
   ) {
     final t = val.text;
     if (t.isEmpty) return val;
-    if (!RegExp(r'^[0-9]{1,5}$').hasMatch(t)) return old;
-    if (t.startsWith('0')) return old; // blocks "0" and "080"
-    if (int.parse(t) > 65535) return old;
+
+    if (!_digitsOnly.hasMatch(t)) return old;
+    if (t.length > 1 && t.startsWith('0')) return old;
+
+    final n = int.tryParse(t);
+    if (n == null || n > max) return old;
     return val;
   }
 }

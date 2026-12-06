@@ -39,7 +39,7 @@ Future<String?> promptIPAddr(
             TextField(
               controller: portController,
               keyboardType: .number,
-              inputFormatters: [PortFormatter()],
+              inputFormatters: [NumberFormatter(65535)],
               decoration: const InputDecoration(labelText: 'Port'),
             ),
           ],

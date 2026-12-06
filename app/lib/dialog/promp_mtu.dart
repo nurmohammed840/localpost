@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:localpost/core/lifecycle.dart';
+import 'package:localpost/utils/input_formatter.dart';
 
 Future<int?> promptMTU(BuildContext ctx, int init) async => showDialog(
   context: ctx,
@@ -18,6 +19,7 @@ Future<int?> promptMTU(BuildContext ctx, int init) async => showDialog(
             controller: controller,
             autofocus: true,
             keyboardType: .number,
+            inputFormatters: [NumberFormatter(10_000)],
           ),
           Text(
             "Exceeding the network MTU may degrade performance",
