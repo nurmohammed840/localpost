@@ -13,7 +13,10 @@ use futures::{
 };
 use yamux::{Config, Connection, ConnectionError, Mode, Result};
 
-use crate::endpoint::frame::{FrameDecoder, FrameEncoder};
+use crate::{
+    endpoint::frame::{FrameDecoder, FrameEncoder},
+    protocol::Message,
+};
 
 pub struct Stream {
     io: RefCell<yamux::Stream>,
@@ -27,11 +30,11 @@ impl Stream {
         }
     }
 
-    pub async fn recv<T: lipi::DecodeOwned>(&self) -> anyhow::Result<T> {
+    pub async fn recv(&self) -> anyhow::Result<Message> {
         FrameDecoder::new(self).decode().await
     }
 
-    pub async fn send_last_msg<T: lipi::Encode>(&self, data: T) -> anyhow::Result<()> {
+    pub async fn send_last(&self, data: Message) -> anyhow::Result<()> {
         FrameEncoder::new(self).encode(data).await?;
         self.close_write().await?;
         Ok(())

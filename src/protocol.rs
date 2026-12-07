@@ -18,6 +18,29 @@ impl TransferID {
     }
 }
 
+#[derive(Debug, Encode, Decode)]
+#[repr(u8)]
+pub enum Message {
+    Write(FileInfo) = 1,
+    TID(TransferID) = 2,
+}
+
+impl Message {
+    pub fn file_info(self) -> Result<FileInfo> {
+        match self {
+            Message::Write(info) => Ok(info),
+            _ => bail!("expected Write message"),
+        }
+    }
+
+    pub fn tid(self) -> Result<TransferID> {
+        match self {
+            Message::TID(tid) => Ok(tid),
+            _ => bail!("expected TID message"),
+        }
+    }
+}
+
 #[derive(Debug, Encode, Decode, Clone)]
 pub struct FileInfo {
     #[key = 0]

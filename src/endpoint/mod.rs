@@ -5,7 +5,7 @@ pub mod mux;
 
 use crate::{
     file::{FileReader, FileWriter},
-    protocol::{FileInfo, FrameType, SystemInfo, TransferID},
+    protocol::{FileInfo, FrameType, Message, SystemInfo, TransferID},
     receiver::{FileReceiver, RecvStatus},
     sender::{FileSender, SendStatus},
     socket::{AsyncDatagramSocket, async_udp::UdpSocket},
@@ -147,7 +147,7 @@ impl Endpoint {
 
         match self.mode {
             Mode::Client => {
-                let tid = send_file_info(&file_info, stream).await?;
+                let tid = send_file_info(file_info, stream).await?;
 
                 let receiver_socket_addr = (self.peer_addr.ip(), tid.udp_port);
                 sender.socket.connect(receiver_socket_addr).await?;
@@ -167,7 +167,7 @@ impl Endpoint {
                     FileSender::new(reader, sender).init_send(status).await
                 });
 
-                let _ = send_file_info(&file_info, stream).await?;
+                let _ = send_file_info(file_info, stream).await?;
 
                 Ok(task)
             }
@@ -183,9 +183,10 @@ impl Endpoint {
     }
 }
 
-async fn send_file_info(file_info: &FileInfo, stream: mux::Stream) -> Result<TransferID> {
-    stream.send_last_msg(file_info).await?;
-    match stream.recv().await {
+async fn send_file_info(file_info: FileInfo, stream: mux::Stream) -> Result<TransferID> {
+    stream.send_last(Message::Write(file_info.clone())).await?;
+
+    match stream.recv().await?.tid() {
         Err(err)
             if err
                 .downcast_ref()
@@ -213,7 +214,8 @@ impl FileRequest {
             return Ok(info);
         }
 
-        let info: FileInfo = self.stream.recv().await?;
+        let info: FileInfo = self.stream.recv().await?.file_info()?;
+
         *self.info.borrow_mut() = Some(info.clone());
         Ok(info)
     }
@@ -224,7 +226,7 @@ impl FileRequest {
         status: Arc<RecvStatus>,
         tid: TransferID,
     ) -> Result<()> {
-        self.stream.send_last_msg(tid).await?;
+        self.stream.send_last(Message::TID(tid)).await?;
 
         match self.mode {
             Mode::Server => Ok(()),
