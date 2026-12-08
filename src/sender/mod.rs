@@ -121,6 +121,7 @@ where
 
             if let Some(rtt) = rtt {
                 self.rtt_estimator.update(rtt.elapsed());
+                status.set_srtt(self.rtt_estimator.srtt());
             }
 
             self.outgoing.process_lost(self.rtt_estimator.rto());
@@ -128,7 +129,7 @@ where
                 .outgoing
                 .take_lost_frames_if_flight_is_empty(&mut self.lost_list)
             {
-                status.inc_lost(lost);
+                status.inc_lost(lost, self.outgoing.capacity() as u32);
             }
         }
     }

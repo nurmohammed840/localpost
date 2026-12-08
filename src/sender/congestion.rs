@@ -62,6 +62,10 @@ impl FlowControl {
         self.len() == 0
     }
 
+    pub fn capacity(&self) -> usize {
+        self.capacity
+    }
+
     pub fn remaining_capacity(&self) -> usize {
         self.capacity.saturating_sub(self.len())
     }

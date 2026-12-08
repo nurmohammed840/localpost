@@ -100,7 +100,9 @@ class FileUploadDetails extends StatelessWidget {
           const Center(child: TableHeader("Protocol Stats")),
           CustomTable([
             tableRow("Sent", stats.sent),
-            tableRow("Retransmit", stats.sent.toInt() - item.info.frameCount),
+            tableRow("RTT", "${stats.srtt} ms"),
+            tableRow("Window", stats.window),
+            // tableRow("Retransmit", stats.sent.toInt() - item.info.frameCount),
             tableRow(
               "Ack (C + S)",
               "${stats.ack.cumulative} + ${stats.ack.selective}",

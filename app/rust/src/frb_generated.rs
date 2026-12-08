@@ -1659,11 +1659,15 @@ impl SseDecode for crate::api::bridge::SendStats {
         let mut var_progress = <u32>::sse_decode(deserializer);
         let mut var_sent = <u64>::sse_decode(deserializer);
         let mut var_lost = <u32>::sse_decode(deserializer);
+        let mut var_srtt = <u32>::sse_decode(deserializer);
+        let mut var_window = <u32>::sse_decode(deserializer);
         return crate::api::bridge::SendStats {
             ack: var_ack,
             progress: var_progress,
             sent: var_sent,
             lost: var_lost,
+            srtt: var_srtt,
+            window: var_window,
         };
     }
 }
@@ -2115,6 +2119,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::bridge::SendStats {
             self.progress.into_into_dart().into_dart(),
             self.sent.into_into_dart().into_dart(),
             self.lost.into_into_dart().into_dart(),
+            self.srtt.into_into_dart().into_dart(),
+            self.window.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -2567,6 +2573,8 @@ impl SseEncode for crate::api::bridge::SendStats {
         <u32>::sse_encode(self.progress, serializer);
         <u64>::sse_encode(self.sent, serializer);
         <u32>::sse_encode(self.lost, serializer);
+        <u32>::sse_encode(self.srtt, serializer);
+        <u32>::sse_encode(self.window, serializer);
     }
 }
 

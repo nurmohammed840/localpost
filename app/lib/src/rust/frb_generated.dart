@@ -1737,13 +1737,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SendStats dco_decode_send_stats(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return SendStats(
       ack: dco_decode_ack_counter(arr[0]),
       progress: dco_decode_u_32(arr[1]),
       sent: dco_decode_u_64(arr[2]),
       lost: dco_decode_u_32(arr[3]),
+      srtt: dco_decode_u_32(arr[4]),
+      window: dco_decode_u_32(arr[5]),
     );
   }
 
@@ -2365,11 +2367,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_progress = sse_decode_u_32(deserializer);
     var var_sent = sse_decode_u_64(deserializer);
     var var_lost = sse_decode_u_32(deserializer);
+    var var_srtt = sse_decode_u_32(deserializer);
+    var var_window = sse_decode_u_32(deserializer);
     return SendStats(
       ack: var_ack,
       progress: var_progress,
       sent: var_sent,
       lost: var_lost,
+      srtt: var_srtt,
+      window: var_window,
     );
   }
 
@@ -3028,6 +3034,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.progress, serializer);
     sse_encode_u_64(self.sent, serializer);
     sse_encode_u_32(self.lost, serializer);
+    sse_encode_u_32(self.srtt, serializer);
+    sse_encode_u_32(self.window, serializer);
   }
 
   @protected

@@ -223,17 +223,26 @@ class SendStats {
   final int progress;
   final BigInt sent;
   final int lost;
+  final int srtt;
+  final int window;
 
   const SendStats({
     required this.ack,
     required this.progress,
     required this.sent,
     required this.lost,
+    required this.srtt,
+    required this.window,
   });
 
   @override
   int get hashCode =>
-      ack.hashCode ^ progress.hashCode ^ sent.hashCode ^ lost.hashCode;
+      ack.hashCode ^
+      progress.hashCode ^
+      sent.hashCode ^
+      lost.hashCode ^
+      srtt.hashCode ^
+      window.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -243,7 +252,9 @@ class SendStats {
           ack == other.ack &&
           progress == other.progress &&
           sent == other.sent &&
-          lost == other.lost;
+          lost == other.lost &&
+          srtt == other.srtt &&
+          window == other.window;
 }
 
 class SystemInfo {

@@ -1,4 +1,5 @@
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering::Relaxed};
+use std::time::Duration;
 use std::{fmt, sync::Arc};
 
 use crate::protocol::AckFrame;
@@ -11,6 +12,9 @@ pub struct SendStatus {
 
     sent: AtomicU64,
     lost: AtomicU32,
+
+    srtt_ms: AtomicU32,
+    window: AtomicU32,
 }
 
 impl SendStatus {
@@ -23,8 +27,9 @@ impl SendStatus {
         self.sent.fetch_add(1, Relaxed);
     }
 
-    pub fn inc_lost(&self, num: usize) {
+    pub fn inc_lost(&self, num: usize, window: u32) {
         self.lost.fetch_add(num as u32, Relaxed);
+        self.set_window(window);
     }
 
     pub fn sent(&self) -> u64 {
@@ -42,6 +47,22 @@ impl SendStatus {
 
     pub fn progress(&self) -> u32 {
         self.progress.load(Relaxed)
+    }
+
+    pub fn set_srtt(&self, srtt: Duration) {
+        self.srtt_ms.store(srtt.as_millis() as u32, Relaxed);
+    }
+
+    pub fn set_window(&self, window: u32) {
+        self.window.store(window, Relaxed);
+    }
+
+    pub fn srtt_ms(&self) -> u32 {
+        self.srtt_ms.load(Relaxed)
+    }
+
+    pub fn window(&self) -> u32 {
+        self.window.load(Relaxed)
     }
 }
 

@@ -58,6 +58,8 @@ pub struct SendStats {
     pub progress: u32,
     pub sent: u64,
     pub lost: u32,
+    pub srtt: u32,
+    pub window: u32,
 }
 
 pub struct RecvStats {
@@ -345,6 +347,8 @@ impl ResSendStatus {
             progress: self.inner.progress(),
             sent: self.inner.sent(),
             lost: self.inner.lost(),
+            srtt: self.inner.srtt_ms(),
+            window: self.inner.window(),
         }
     }
 }
