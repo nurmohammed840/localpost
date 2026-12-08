@@ -13,7 +13,7 @@ pub struct SendStatus {
     sent: AtomicU64,
     lost: AtomicU32,
 
-    srtt_ms: AtomicU32,
+    rtt: AtomicU64,
     window: AtomicU32,
 }
 
@@ -49,21 +49,27 @@ impl SendStatus {
         self.progress.load(Relaxed)
     }
 
-    pub fn set_srtt(&self, srtt: Duration) {
-        self.srtt_ms.store(srtt.as_millis() as u32, Relaxed);
+    pub fn set_rtt(&self, srtt: Duration, rto: Duration) {
+        let v = (u64::from(to_ms(srtt)) << 32) | u64::from(to_ms(rto));
+        self.rtt.store(v, Relaxed);
+    }
+
+    pub fn rtt(&self) -> (u32, u32) {
+        let v = self.rtt.load(Relaxed);
+        ((v >> 32) as u32, v as u32)
     }
 
     pub fn set_window(&self, window: u32) {
         self.window.store(window, Relaxed);
     }
 
-    pub fn srtt_ms(&self) -> u32 {
-        self.srtt_ms.load(Relaxed)
-    }
-
     pub fn window(&self) -> u32 {
         self.window.load(Relaxed)
     }
+}
+
+fn to_ms(d: Duration) -> u32 {
+    u32::try_from(d.as_millis()).unwrap_or(u32::MAX)
 }
 
 impl fmt::Debug for SendStatus {

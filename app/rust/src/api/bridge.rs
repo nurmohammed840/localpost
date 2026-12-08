@@ -59,6 +59,7 @@ pub struct SendStats {
     pub sent: u64,
     pub lost: u32,
     pub srtt: u32,
+    pub rto: u32,
     pub window: u32,
 }
 
@@ -342,13 +343,15 @@ impl ResSendStatus {
 
     #[frb(sync)]
     pub fn read(&self) -> SendStats {
+        let (srtt, rto) = self.inner.rtt();
         SendStats {
             ack: (&self.inner.ack_counter).into(),
             progress: self.inner.progress(),
             sent: self.inner.sent(),
             lost: self.inner.lost(),
-            srtt: self.inner.srtt_ms(),
             window: self.inner.window(),
+            srtt,
+            rto,
         }
     }
 }

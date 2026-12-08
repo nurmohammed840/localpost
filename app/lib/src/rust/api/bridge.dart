@@ -224,6 +224,7 @@ class SendStats {
   final BigInt sent;
   final int lost;
   final int srtt;
+  final int rto;
   final int window;
 
   const SendStats({
@@ -232,6 +233,7 @@ class SendStats {
     required this.sent,
     required this.lost,
     required this.srtt,
+    required this.rto,
     required this.window,
   });
 
@@ -242,6 +244,7 @@ class SendStats {
       sent.hashCode ^
       lost.hashCode ^
       srtt.hashCode ^
+      rto.hashCode ^
       window.hashCode;
 
   @override
@@ -254,6 +257,7 @@ class SendStats {
           sent == other.sent &&
           lost == other.lost &&
           srtt == other.srtt &&
+          rto == other.rto &&
           window == other.window;
 }
 
