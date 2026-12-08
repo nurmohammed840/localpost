@@ -60,13 +60,20 @@ Watch fileUploadCard(FileUpload item) => item.STATE.watch((ctx) {
     info: item.info,
     color: state.isError.then(() => Theme.of(ctx).colorScheme.errorContainer),
     progress: progress,
-    trailing: state.isDone.then(
-      () => IconButton(
-        tooltip: 'Remove',
-        icon: const Icon(Icons.close),
-        onPressed: item.remove,
-      ),
-    ),
+    trailing: state.isInit
+        ? IconButton(
+            tooltip: 'Cancel',
+            icon: const Icon(Icons.stop_circle_outlined),
+            onPressed: item.cancel,
+          )
+        : state.isDone
+        ? IconButton(
+            tooltip: 'Remove',
+            icon: const Icon(Icons.close),
+            onPressed: item.remove,
+          )
+        : null,
+
     onTap: (!state.isPending).thenUse(() {
       Navigator.push(
         ctx,
@@ -89,15 +96,21 @@ Watch fileDownloadCard(FileDownload item) => item.STATE.watch((ctx) {
   return FileCard(
     info: item.info,
     color: state.isError.then(() => Theme.of(ctx).colorScheme.errorContainer),
-    trailing: state.isPending
+    trailing: state.isInit
+        ? IconButton(
+            tooltip: 'Cancel',
+            icon: const Icon(Icons.stop_circle_outlined),
+            onPressed: item.cancel,
+          )
+        : state.isPending
         ? AcceptRejectButtons(req: item)
-        : state.isDone.then(
-            () => IconButton(
-              tooltip: 'Remove',
-              icon: const Icon(Icons.close),
-              onPressed: item.remove,
-            ),
-          ),
+        : state.isDone
+        ? IconButton(
+            tooltip: 'Remove',
+            icon: const Icon(Icons.close),
+            onPressed: item.remove,
+          )
+        : null,
 
     progress: progress,
     onTap: (!state.isPending).thenUse(() {

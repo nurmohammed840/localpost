@@ -35,10 +35,12 @@ sealed class TransferState {
   bool get isPending => !isError && this is TransferPending;
   bool get isInit => !isError && this is TransferInit;
   bool get isComplete => !isError && this is TransferComplete;
-  bool get isDone => isError || this is TransferComplete;
+  bool get isCanceled => !isError && this is TransferCanceled;
+  bool get isDone => isError || isCanceled || isComplete;
 }
 class TransferPending() extends TransferState {}
 class TransferInit() extends TransferState {}
+class TransferCanceled() extends TransferState {}
 class TransferComplete(final DateTime end) extends TransferState {
   new now(): this(.now());
 }
@@ -59,6 +61,12 @@ class FormattedFileInfo(final FileInfo info) {
 class FileUpload(final FormattedFileInfo info, final SystemInfo peerInfo) {
   final STATE = CreateState<TransferState>(TransferPending());
   final STATS = CreateState<SendStats?>(null);
+
+  ResTaskAbortHandle? abortHandler;
+  void cancel() {
+    abortHandler?.abort();
+    STATE.set(TransferCanceled());
+  }
 
   bool remove() => UPLOADS.update((list) => list.remove(this));
 
@@ -81,6 +89,12 @@ class FileDownload(
 ) {
   final STATE = CreateState<TransferState>(TransferPending());
   final STATS = CreateState<RecvStats?>(null);
+
+  ResTaskAbortHandle? abortHandler;
+  void cancel() {
+    abortHandler?.abort();
+    STATE.set(TransferCanceled());
+  }
 
   bool remove() => DOWNLOADS.update((list) => list.remove(this));
 
@@ -112,17 +126,15 @@ class FileDownload(
     final status = ResRecvStatus();
     void setStats() => STATS.set(status.read());
 
-    late ResTask task;
-
     try {
-      if (kReleaseMode) {
-        final file = await _openFile(info.fileName);
-        final (_, t) = await request.receive(file: file, status: status);
-        task = t;
-      } else {
-        final (_, t) = await request.receiveWithoutSaving(status: status);
-        task = t;
-      }
+      final (h, task) = kReleaseMode
+          ? await request.receive(
+              file: await _openFile(info.fileName),
+              status: status,
+            )
+          : await request.receiveWithoutSaving(status: status);
+
+      abortHandler = h;
 
       info.start = .now();
       timer = Timer.periodic(const Duration(seconds: 1), (_) => setStats());
@@ -199,7 +211,8 @@ class const Connection(
 
       UPLOADS.update((list) => list.add(upload));
 
-      final (_, task) = await endpoint.sendFile(file: file, status: status);
+      final (h, task) = await endpoint.sendFile(file: file, status: status);
+      upload.abortHandler = h;
 
       upload.info.start = .now();
       timer = Timer.periodic(const Duration(seconds: 1), (_) => setStats());
@@ -217,6 +230,8 @@ class const Connection(
         case SendError_Other(:final field0):
           upload.STATE.update((me) => me.error = field0);
       }
+    } catch (error) {
+      upload.STATE.update((me) => me.error = formatErrorMessage(error));
     } finally {
       timer?.cancel();
       status.dispose();
