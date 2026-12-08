@@ -95,16 +95,20 @@ class FileUploadDetails extends StatelessWidget {
     child: item.signal.watch((_) {
       final stats = item.STATS.value;
       if (stats == null) return const SizedBox.shrink();
+
+      final sendDelta = item.sentStatsDelta.read(stats.sent.toInt());
+      final throughput = sendDelta * item.info.info.frameSize;
+
       return Column(
         children: [
           const Center(child: TableHeader("Protocol Stats")),
-
           CustomTable([
-            tableRow("Sent", stats.sent),
-
-            if (item.STATE.value.isDone)
-              tableRow("Retransmit", stats.sent.toInt() - item.info.frameCount)
-            else ...[
+            if (item.STATE.value.isDone) ...[
+              tableRow("Sent", stats.sent),
+              tableRow("Retransmit", stats.sent.toInt() - item.info.frameCount),
+            ] else ...[
+              tableRow("Sent", "${stats.sent} ($sendDelta)"),
+              tableRow("Throughput", formatBytes(BigInt.from(throughput))),
               tableRow("SRTT", "${stats.srtt} ms"),
               tableRow("RTO", "${stats.rto} ms"),
               tableRow("Window", stats.window),

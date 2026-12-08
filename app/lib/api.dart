@@ -10,6 +10,7 @@ import 'package:localpost/dialog/error_snackbar.dart';
 import 'package:localpost/os/android_file_picker.dart';
 import 'package:localpost/page/settings.dart';
 import 'package:localpost/src/rust/api/bridge.dart';
+import 'package:localpost/utils/delta_tracker.dart';
 import 'package:localpost/utils/file_icon.dart';
 import 'package:localpost/utils/format.dart';
 
@@ -63,6 +64,8 @@ class FileUpload(final FormattedFileInfo info, final SystemInfo peerInfo) {
   final STATS = CreateState<SendStats?>(null);
 
   late final Listenable signal = .merge([STATE, STATS]);
+
+  final sentStatsDelta = DeltaTracker<int>();
 
   ResTaskAbortHandle? abortHandler;
   void cancel() {
