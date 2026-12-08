@@ -62,6 +62,8 @@ class FileUpload(final FormattedFileInfo info, final SystemInfo peerInfo) {
   final STATE = CreateState<TransferState>(TransferPending());
   final STATS = CreateState<SendStats?>(null);
 
+  late final Listenable signal = .merge([STATE, STATS]);
+
   ResTaskAbortHandle? abortHandler;
   void cancel() {
     abortHandler?.abort();

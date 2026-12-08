@@ -14,7 +14,7 @@ class Details extends StatelessWidget {
     required this.isDownload,
     required this.peerInfo,
     required this.state,
-    this.child,
+    required this.child,
   });
 
   final FormattedFileInfo info;
@@ -24,7 +24,7 @@ class Details extends StatelessWidget {
 
   final bool isDownload;
 
-  final Widget? child;
+  final Widget child;
 
   @override
   Widget build(ctx) => Scaffold(
@@ -73,7 +73,7 @@ class Details extends StatelessWidget {
           tableRow("Size", "${info.info.frameSize} bytes"),
           tableRow("Count", info.frameCount),
         ]),
-        ?child,
+        child,
       ],
     ),
   );
@@ -92,34 +92,29 @@ class FileUploadDetails extends StatelessWidget {
     info: item.info,
     progress: progress,
     peerInfo: item.peerInfo,
-    child: item.STATS.watch((_) {
+    child: item.signal.watch((_) {
       final stats = item.STATS.value;
       if (stats == null) return const SizedBox.shrink();
       return Column(
         children: [
           const Center(child: TableHeader("Protocol Stats")),
 
-          item.STATE.watch(
-            (_) => CustomTable([
-              tableRow("Sent", stats.sent),
+          CustomTable([
+            tableRow("Sent", stats.sent),
 
-              if (item.STATE.value.isDone)
-                tableRow(
-                  "Retransmit",
-                  stats.sent.toInt() - item.info.frameCount,
-                )
-              else ...[
-                tableRow("SRTT", "${stats.srtt} ms"),
-                tableRow("RTO", "${stats.rto} ms"),
-                tableRow("Window", stats.window),
-              ],
+            if (item.STATE.value.isDone)
+              tableRow("Retransmit", stats.sent.toInt() - item.info.frameCount)
+            else ...[
+              tableRow("SRTT", "${stats.srtt} ms"),
+              tableRow("RTO", "${stats.rto} ms"),
+              tableRow("Window", stats.window),
+            ],
 
-              tableRow(
-                "Ack (C + S)",
-                "${stats.ack.cumulative} + ${stats.ack.selective}",
-              ),
-            ]),
-          ),
+            tableRow(
+              "Ack (C + S)",
+              "${stats.ack.cumulative} + ${stats.ack.selective}",
+            ),
+          ]),
         ],
       );
     }),
