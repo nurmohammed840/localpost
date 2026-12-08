@@ -141,12 +141,21 @@ class FileDownloadDetails extends StatelessWidget {
     child: item.STATS.watch((_) {
       final stats = item.STATS.value;
       if (stats == null) return const SizedBox.shrink();
+
+      final recv = stats.total.toInt() - stats.duplicate;
+      final recvDelta = item.recvStatsDelta.read(recv);
+      final throughput = recvDelta * item.info.info.frameSize;
+
       return Column(
         children: [
           const Center(child: TableHeader("Protocol Stats")),
           CustomTable([
             tableRow("Received", stats.total),
             tableRow("Duplicate", stats.duplicate),
+
+            if (item.STATE.value.isInit)
+              tableRow("Throughput", formatBytes(BigInt.from(throughput))),
+
             tableRow(
               "Ack (C + S)",
               "${stats.ack.cumulative} + ${stats.ack.selective}",

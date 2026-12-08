@@ -95,6 +95,8 @@ class FileDownload(
   final STATE = CreateState<TransferState>(TransferPending());
   final STATS = CreateState<RecvStats?>(null);
 
+  final recvStatsDelta = DeltaTracker<int>();
+
   ResTaskAbortHandle? abortHandler;
   void cancel() {
     abortHandler?.abort();
