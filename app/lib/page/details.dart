@@ -106,7 +106,7 @@ class FileUploadDetails extends StatelessWidget {
             if (item.STATE.value.isDone) ...[
               tableRow("Sent", stats.sent),
               tableRow(
-                "Ack (C + S)",
+                "Recv Ack (C + S)",
                 "${stats.ack.cumulative} + ${stats.ack.selective}",
               ),
               tableRow("Lost", stats.lost),
@@ -116,7 +116,7 @@ class FileUploadDetails extends StatelessWidget {
               tableRow("Window", stats.window),
               tableRow("Sent", "${stats.sent} ($sendDelta)"),
               tableRow(
-                "Ack (C + S)",
+                "Recv Ack (C + S)",
                 "${stats.ack.cumulative} + ${stats.ack.selective}",
               ),
               tableRow("Lost", stats.lost),
@@ -162,7 +162,7 @@ class FileDownloadDetails extends StatelessWidget {
             tableRow("Duplicate", stats.duplicate),
 
             tableRow(
-              "Ack (C + S)",
+              "Sent Ack (C + S)",
               "${stats.ack.cumulative} + ${stats.ack.selective}",
             ),
           ]),
