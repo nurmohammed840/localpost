@@ -8,7 +8,7 @@ use crate::{
     protocol::{FileInfo, FrameType, Message, SystemInfo, TransferID},
     receiver::{FileReceiver, RecvStatus},
     sender::{FileSender, SendStatus},
-    socket::{AsyncDatagramSocket, async_udp::UdpSocket},
+    socket::{AsyncDatagramSocket, async_udp::UdpSocket, tcp_mss_of},
 };
 use anyhow::{Result, bail};
 use nio::net::{TcpListener, TcpStream};
@@ -61,7 +61,7 @@ impl Connection {
         let local_addr = self.stream.local_addr()?;
         handshake::send_hello(&mut self.stream, local_addr.port()).await?;
 
-        let mss = socket2::SockRef::from(self.stream.as_ref()).tcp_mss()?;
+        let mss = tcp_mss_of(socket2::SockRef::from(self.stream.as_ref()))?;
 
         Ok(Endpoint {
             local_addr,
@@ -88,7 +88,7 @@ impl Endpoint {
         handshake::send_hello(&mut stream, port).await?;
         let hello = handshake::read_hello(&mut stream).await?;
 
-        let mss = socket2::SockRef::from(stream.as_ref()).tcp_mss()?;
+        let mss = tcp_mss_of(socket2::SockRef::from(stream.as_ref()))?;
 
         Ok((
             Self {

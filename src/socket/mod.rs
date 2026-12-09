@@ -12,3 +12,39 @@ pub trait AsyncDatagramSocket {
 
     async fn recv_many(&self, bufs: &mut Vec<Box<[u8]>>, size: u16, limit: u8) -> Result<()>;
 }
+
+#[cfg(not(windows))]
+pub fn tcp_mss_of(socket: socket2::SockRef<'_>) -> Result<u32> {
+    socket.tcp_mss()
+}
+
+/// Copied from `socket2::SockRef::tcp_mss`.
+/// 
+/// TCP_MAXSEG flag only supported in Windows 10 and newer versions.
+#[cfg(windows)]
+pub fn tcp_mss_of(socket: socket2::SockRef<'_>) -> Result<u32> {
+    use std::{mem::size_of, os::windows::io::AsRawSocket};
+
+    use windows_sys::Win32::Networking::WinSock::{
+        IPPROTO_TCP, SOCKET, SOCKET_ERROR, TCP_MAXSEG, getsockopt,
+    };
+
+    let mut mss: i32 = 0;
+    let mut len = size_of::<i32>() as i32;
+
+    let ret = unsafe {
+        getsockopt(
+            socket.as_raw_socket() as SOCKET,
+            IPPROTO_TCP,
+            TCP_MAXSEG,
+            (&mut mss as *mut i32).cast(),
+            &mut len,
+        )
+    };
+
+    if ret == SOCKET_ERROR {
+        return Err(std::io::Error::last_os_error());
+    }
+
+    Ok(mss as u32)
+}
