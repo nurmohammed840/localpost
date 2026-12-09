@@ -92,7 +92,7 @@ class Settings extends StatelessWidget {
             trailing: Text(MTU.value.toString()),
             leadingAndTrailingTextStyle: Theme.of(ctx).textTheme.titleMedium,
             onTap: () async {
-              final val = await promptMTU(ctx, MTU.value);
+              final val = await promptMTU(ctx, MTU.value, _MTU.max);
               if (val == null) return;
 
               MTU.set(_MTU.clamp(val));

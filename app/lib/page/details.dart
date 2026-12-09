@@ -105,13 +105,15 @@ class FileUploadDetails extends StatelessWidget {
           CustomTable([
             if (item.STATE.value.isDone) ...[
               tableRow("Sent", stats.sent),
+              tableRow("Lost", stats.lost),
               tableRow("Retransmit", stats.sent.toInt() - item.info.frameCount),
             ] else ...[
-              tableRow("Sent", "${stats.sent} ($sendDelta)"),
               tableRow("Throughput", formatBytes(BigInt.from(throughput))),
+              tableRow("Window", stats.window),
+              tableRow("Sent", "${stats.sent} ($sendDelta)"),
+              tableRow("Lost", stats.lost),
               tableRow("SRTT", "${stats.srtt} ms"),
               tableRow("RTO", "${stats.rto} ms"),
-              tableRow("Window", stats.window),
             ],
 
             tableRow(
@@ -150,11 +152,11 @@ class FileDownloadDetails extends StatelessWidget {
         children: [
           const Center(child: TableHeader("Protocol Stats")),
           CustomTable([
-            tableRow("Received", stats.total),
-            tableRow("Duplicate", stats.duplicate),
-
             if (item.STATE.value.isInit)
               tableRow("Throughput", formatBytes(BigInt.from(throughput))),
+
+            tableRow("Received", stats.total),
+            tableRow("Duplicate", stats.duplicate),
 
             tableRow(
               "Ack (C + S)",
