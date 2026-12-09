@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:localpost/core/signal.dart';
+import 'package:localpost/dialog/error_snackbar.dart';
 import 'package:localpost/logger.dart';
 import 'package:localpost/src/rust/api/logger.dart';
 
@@ -11,7 +13,7 @@ class LogViewer extends StatelessWidget {
     appBar: AppBar(
       title: const Text("Log"),
       actionsPadding: const .only(right: 12),
-      actions: const [FilterLog()],
+      actions: const [CopyLog(), FilterLog()],
     ),
     body: Log.instance.watch(
       (_) => ListView.builder(
@@ -54,6 +56,33 @@ Color _color(LogLevel l) => switch (l) {
   .debug => Colors.blue,
   .trace => Colors.grey,
 };
+
+class CopyLog extends StatelessWidget {
+  const new({super.key});
+
+  Future _copy() async {
+    final text = [for (var i = 0; i < Log.length; i++) _line(Log.at(i))]
+        .join('\n');
+
+    var result = "Logs copied";
+    try {
+      await Clipboard.setData(ClipboardData(text: text));
+    } on PlatformException {
+      result = "Couldn't copy logs";
+    }
+    showSnackBar(Text(result), duration: const Duration(seconds: 3));
+  }
+
+  static String _line(LogEntry e) =>
+      '[${e.level.name.toUpperCase()}] ${e.target}: ${e.message}';
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: "Copy Log",
+    icon: const Icon(Icons.copy),
+    onPressed: _copy,
+  );
+}
 
 class FilterLog extends StatelessWidget {
   const new({super.key});

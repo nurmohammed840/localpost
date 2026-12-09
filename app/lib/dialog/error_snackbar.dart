@@ -4,13 +4,16 @@ import 'package:localpost/logger.dart';
 
 final scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
-void showSnackBar(Widget content) {
+void showSnackBar(
+  Widget content, {
+  Duration duration = const Duration(seconds: 7),
+}) {
   scaffoldMessengerKey.currentState?.showSnackBar(
     SnackBar(
       content: content,
       behavior: .floating,
       showCloseIcon: true,
-      duration: const Duration(seconds: 7),
+      duration: duration,
     ),
   );
 }
