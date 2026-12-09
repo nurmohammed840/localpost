@@ -105,21 +105,24 @@ class FileUploadDetails extends StatelessWidget {
           CustomTable([
             if (item.STATE.value.isDone) ...[
               tableRow("Sent", stats.sent),
+              tableRow(
+                "Ack (C + S)",
+                "${stats.ack.cumulative} + ${stats.ack.selective}",
+              ),
               tableRow("Lost", stats.lost),
               tableRow("Retransmit", stats.sent.toInt() - item.info.frameCount),
             ] else ...[
               tableRow("Throughput", formatBytes(BigInt.from(throughput))),
               tableRow("Window", stats.window),
               tableRow("Sent", "${stats.sent} ($sendDelta)"),
+              tableRow(
+                "Ack (C + S)",
+                "${stats.ack.cumulative} + ${stats.ack.selective}",
+              ),
               tableRow("Lost", stats.lost),
               tableRow("SRTT", "${stats.srtt} ms"),
               tableRow("RTO", "${stats.rto} ms"),
             ],
-
-            tableRow(
-              "Ack (C + S)",
-              "${stats.ack.cumulative} + ${stats.ack.selective}",
-            ),
           ]),
         ],
       );
