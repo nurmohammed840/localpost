@@ -82,8 +82,8 @@ impl AsyncDatagramSocket for UdpSocket {
         with_read_timeout(self.socket.recv(buf), self.read_timeout()?).await
     }
 
-    async fn recv_many(&self, bufs: &mut Vec<Box<[u8]>>, size: u16, limit: u8) -> Result<()> {
-        assert!(limit > 1);
+    async fn recv_many(&self, bufs: &mut Vec<Box<[u8]>>, size: u16) -> Result<()> {
+        let limit = u8::MAX;
         let start = bufs.len();
 
         let mut buf = vec![0; size as usize];

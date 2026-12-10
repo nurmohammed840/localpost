@@ -66,7 +66,7 @@ impl AsyncDatagramSocket for UdpSocket {
         todo!()
     }
 
-    async fn recv_many(&self, bufs: &mut Vec<Box<[u8]>>, size: u16, limit: u8) -> Result<()> {
+    async fn recv_many(&self, bufs: &mut Vec<Box<[u8]>>, size: u16) -> Result<()> {
         todo!()
     }
 }
