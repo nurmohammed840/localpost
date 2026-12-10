@@ -18,6 +18,7 @@ fastrand = "2"
 flume = "0.12"
 log = { git = "https://github.com/rust-lang/log", rev = "992cc4d9" }
 socket2 = { version = "0.6", features = ["all"] }
+quinn-udp = { version = "0.6.3", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.101", features = ["Win32_Networking_WinSock"] }

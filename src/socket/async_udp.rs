@@ -1,3 +1,5 @@
+use crate::socket::utils::with_read_timeout;
+
 use super::AsyncDatagramSocket;
 use futures::FutureExt;
 use log::trace;
@@ -51,18 +53,8 @@ impl UdpSocket {
         .await
     }
 
-    async fn with_read_timeout<T>(&self, fut: impl Future<Output = Result<T>>) -> Result<T> {
-        match self.read_timeout()? {
-            None => fut.await,
-            Some(duration) => match nio::timeout(duration, fut).await {
-                None => Err(io::Error::new(ErrorKind::TimedOut, "read timed out")),
-                Some(res) => res,
-            },
-        }
-    }
-
     pub async fn recv_from(&self, buf: &mut [u8]) -> Result<(usize, SocketAddr)> {
-        self.with_read_timeout(self.socket.recv_from(buf)).await
+        with_read_timeout(self.socket.recv_from(buf), self.read_timeout()?).await
     }
 }
 
@@ -88,7 +80,7 @@ impl AsyncDatagramSocket for UdpSocket {
     }
 
     async fn recv(&self, buf: &mut [u8]) -> Result<usize> {
-        self.with_read_timeout(self.socket.recv(buf)).await
+        with_read_timeout(self.socket.recv(buf), self.read_timeout()?).await
     }
 
     async fn recv_many(&self, bufs: &mut Vec<Box<[u8]>>, size: u16, limit: u8) -> Result<()> {
