@@ -2,7 +2,7 @@ pub mod async_udp;
 pub mod quinn_udp;
 mod utils;
 
-use std::{io::Result, time::Duration};
+use std::{io::Result, rc::Rc, time::Duration};
 
 #[allow(async_fn_in_trait)]
 pub trait AsyncDatagramSocket {
@@ -13,6 +13,31 @@ pub trait AsyncDatagramSocket {
     async fn recv(&self, buf: &mut [u8]) -> Result<usize>;
 
     async fn recv_many(&self, bufs: &mut Vec<Box<[u8]>>, size: u16, limit: u8) -> Result<()>;
+}
+
+impl<T> AsyncDatagramSocket for Rc<T>
+where
+    T: AsyncDatagramSocket + ?Sized,
+{
+    fn set_read_timeout(&self, dur: Option<Duration>) -> Result<()> {
+        T::set_read_timeout(self, dur)
+    }
+
+    fn read_timeout(&self) -> Result<Option<Duration>> {
+        T::read_timeout(self)
+    }
+
+    async fn send(&self, buf: &[u8]) -> Result<()> {
+        T::send(self, buf).await
+    }
+
+    async fn recv(&self, buf: &mut [u8]) -> Result<usize> {
+        T::recv(self, buf).await
+    }
+
+    async fn recv_many(&self, bufs: &mut Vec<Box<[u8]>>, size: u16, limit: u8) -> Result<()> {
+        T::recv_many(self, bufs, size, limit).await
+    }
 }
 
 #[cfg(not(windows))]

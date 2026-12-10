@@ -84,7 +84,7 @@ where
         }
     }
 
-    pub fn frame_size(&self) -> u16 {
+    pub fn payload_size(&self) -> u16 {
         self.payload_size
     }
 

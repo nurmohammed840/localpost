@@ -19,7 +19,7 @@ where
     }
 
     pub fn next_frame(&mut self) -> Result<Option<DataFrame>> {
-        let mut frame = Vec::with_capacity(4 + self.reader.frame_size() as usize);
+        let mut frame = Vec::with_capacity(4 + self.reader.payload_size() as usize);
 
         frame.extend_from_slice(&self.next_frame_no.to_le_bytes());
         let has_data = self.reader.read_next(&mut frame)?;
