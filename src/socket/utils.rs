@@ -4,8 +4,8 @@ use std::{
 };
 
 pub async fn with_read_timeout<T>(
-    fut: impl Future<Output = Result<T>>,
     timeout: Option<Duration>,
+    fut: impl Future<Output = Result<T>>,
 ) -> Result<T> {
     match timeout {
         None => fut.await,

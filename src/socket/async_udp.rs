@@ -53,7 +53,7 @@ impl UdpSocket {
     }
 
     pub async fn recv_from(&self, buf: &mut [u8]) -> Result<(usize, SocketAddr)> {
-        with_read_timeout(self.socket.recv_from(buf), self.read_timeout()?).await
+        with_read_timeout(self.read_timeout()?, self.socket.recv_from(buf)).await
     }
 }
 
@@ -79,7 +79,7 @@ impl AsyncDatagramSocket for UdpSocket {
     }
 
     async fn recv(&self, buf: &mut [u8]) -> Result<usize> {
-        with_read_timeout(self.socket.recv(buf), self.read_timeout()?).await
+        with_read_timeout(self.read_timeout()?, self.socket.recv(buf)).await
     }
 
     async fn recv_many(&self, bufs: &mut Vec<Box<[u8]>>, size: u16) -> Result<()> {
