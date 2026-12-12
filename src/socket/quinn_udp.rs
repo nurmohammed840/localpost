@@ -101,6 +101,10 @@ impl AsyncDatagramSocket for UdpSocket {
         with_read_timeout(self.read_timeout()?, self.socket.recv(buf)).await
     }
 
+    async fn send_many(&self, _: impl Iterator<Item = &[u8]>) -> Result<()> {
+        todo!()
+    }
+
     async fn recv_many(&self, out: &mut Vec<Box<[u8]>>, size: u16) -> Result<()> {
         with_read_timeout(self.read_timeout()?, async {
             self.fill(size, out).await?;

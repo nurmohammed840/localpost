@@ -12,6 +12,7 @@ pub trait AsyncDatagramSocket {
     async fn send(&self, buf: &[u8]) -> Result<()>;
     async fn recv(&self, buf: &mut [u8]) -> Result<usize>;
 
+    async fn send_many(&self, bufs: impl Iterator<Item = &[u8]>) -> Result<()>;
     async fn recv_many(&self, bufs: &mut Vec<Box<[u8]>>, size: u16) -> Result<()>;
 }
 
@@ -33,6 +34,10 @@ where
 
     async fn recv(&self, buf: &mut [u8]) -> Result<usize> {
         T::recv(self, buf).await
+    }
+
+    async fn send_many(&self, bufs: impl Iterator<Item = &[u8]>) -> Result<()> {
+        T::send_many(self, bufs).await
     }
 
     async fn recv_many(&self, bufs: &mut Vec<Box<[u8]>>, size: u16) -> Result<()> {

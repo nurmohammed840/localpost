@@ -82,6 +82,13 @@ impl AsyncDatagramSocket for UdpSocket {
         with_read_timeout(self.read_timeout()?, self.socket.recv(buf)).await
     }
 
+    async fn send_many(&self, bufs: impl Iterator<Item = &[u8]>) -> Result<()> {
+        for buf in bufs {
+            self.socket.send(buf).await?;
+        }
+        Ok(())
+    }
+
     async fn recv_many(&self, bufs: &mut Vec<Box<[u8]>>, size: u16) -> Result<()> {
         let limit = u8::MAX;
         let start = bufs.len();
