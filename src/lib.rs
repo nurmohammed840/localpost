@@ -1,10 +1,10 @@
 #[doc(hidden)]
 pub mod deps {
     pub use anyhow;
-    pub use futures;
-    pub use nio;
-    pub use log;
     pub use flume;
+    pub use futures;
+    pub use log;
+    pub use nio;
 }
 
 pub mod discover;

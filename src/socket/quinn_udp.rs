@@ -132,8 +132,14 @@ impl AsyncDatagramSocket for UdpSocket {
                 Ordering::Greater => panic!("..."),
                 Ordering::Equal => contents.extend_from_slice(frame),
                 Ordering::Less => {
+                    let segment = if contents.is_empty() {
+                        None
+                    } else {
+                        Some(size)
+                    };
+
                     contents.extend_from_slice(frame);
-                    self.send_transmit(Some(size), &contents).await?;
+                    self.send_transmit(segment, &contents).await?;
                     contents.clear();
                 }
             }
