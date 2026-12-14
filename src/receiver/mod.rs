@@ -43,15 +43,11 @@ where
         }
     }
 
-    pub async fn recv_packets(&mut self) -> Result<Vec<Box<[u8]>>> {
-        let mut packets = Vec::new();
-
+    pub async fn recv_packets(&mut self, packets: &mut Vec<Box<[u8]>>) -> Result<()> {
         self.socket
-            .recv_many(self.frame_size, &mut packets)
+            .recv_many(self.frame_size, packets)
             .await
-            .context("failed to receive packets")?;
-
-        Ok(packets)
+            .context("failed to receive packets")
     }
 
     async fn send_ack(&self, ack: AckFrame) -> Result<()> {
@@ -104,13 +100,15 @@ where
     }
 
     pub async fn _init_receive(&mut self, status: Arc<RecvStatus>) -> Result<()> {
+        let mut packets = Vec::new();
+
         loop {
-            let packets = self.recv_packets().await?;
+            self.recv_packets(&mut packets).await?;
 
             status.inc_total_count(packets.len() as u32);
 
             // This loop update bitset before sending acknowledgement
-            for packet in packets {
+            for packet in packets.drain(..) {
                 let frame = DataFrame::try_from(packet)?;
                 let is_already_set = self.bitset.set(frame.no())?;
 
