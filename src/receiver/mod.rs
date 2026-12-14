@@ -47,7 +47,7 @@ where
         let mut packets = Vec::new();
 
         self.socket
-            .recv_many(&mut packets, self.frame_size)
+            .recv_many(self.frame_size, &mut packets)
             .await
             .context("failed to receive packets")?;
 

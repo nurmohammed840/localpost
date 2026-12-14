@@ -1,29 +1,29 @@
 use std::{
     array,
     cell::{Cell, RefCell},
-    io::{self, ErrorKind, IoSliceMut, Result},
+    io::{Error, ErrorKind, IoSliceMut, Result},
     net::{SocketAddr, ToSocketAddrs},
     time::Duration,
 };
 
 use log::trace;
-use quinn_udp::{BATCH_SIZE, RecvMeta, UdpSockRef, UdpSocketState};
+use quinn_udp::{BATCH_SIZE, RecvMeta, Transmit, UdpSockRef, UdpSocketState};
 use socket2::SockRef;
 
 use crate::socket::{AsyncDatagramSocket, utils::with_read_timeout};
 
 pub struct UdpSocket {
-    pub socket: nio::net::UdpSocket,
-    timeout: Cell<Option<Duration>>,
     state: UdpSocketState,
+    socket: nio::net::UdpSocket,
     peer_addr: SocketAddr,
     receiver: RefCell<Receiver>,
+    read_timeout: Cell<Option<Duration>>,
 }
 
 impl TryFrom<std::net::UdpSocket> for UdpSocket {
-    type Error = io::Error;
+    type Error = Error;
 
-    fn try_from(socket: std::net::UdpSocket) -> std::result::Result<Self, Self::Error> {
+    fn try_from(socket: std::net::UdpSocket) -> Result<Self> {
         let s = SockRef::from(&socket);
 
         s.set_send_buffer_size(16 * 1024 * 1024)?;
@@ -40,7 +40,7 @@ impl TryFrom<std::net::UdpSocket> for UdpSocket {
 
         Ok(Self {
             socket: nio::net::UdpSocket::from_std(socket)?,
-            timeout: Cell::new(None),
+            read_timeout: Cell::new(None),
             state,
             peer_addr,
             receiver: RefCell::default(),
@@ -54,14 +54,14 @@ impl UdpSocket {
     }
 
     /// Waits until at least one datagram is queued.
-    async fn fill(&self, size: u16, out: &mut Vec<Box<[u8]>>) -> io::Result<()> {
+    async fn read_vectored(&self, size: u16, out: &mut Vec<Box<[u8]>>) -> Result<()> {
         loop {
             let count = self
                 .socket
-                .io_read(|socket| {
-                    self.receiver.borrow_mut().read(
+                .io_read(|udp| {
+                    self.receiver.borrow_mut().read_vectored(
                         &self.state,
-                        socket.into(),
+                        udp.into(),
                         self.peer_addr,
                         size,
                         out,
@@ -74,25 +74,36 @@ impl UdpSocket {
             }
         }
     }
+
+    async fn send_transmit(&self, segment_size: Option<usize>, contents: &[u8]) -> Result<()> {
+        let transmit = Transmit {
+            segment_size,
+            contents,
+            destination: self.peer_addr,
+            ecn: None,
+            src_ip: None,
+        };
+
+        self.socket
+            .io_write(|udp| self.state.try_send(udp.into(), &transmit))
+            .await
+    }
 }
 
 impl AsyncDatagramSocket for UdpSocket {
     fn set_read_timeout(&self, dur: Option<Duration>) -> Result<()> {
-        self.timeout.set(dur);
+        self.read_timeout.set(dur);
         Ok(())
     }
 
     fn read_timeout(&self) -> Result<Option<Duration>> {
-        Ok(self.timeout.get())
+        Ok(self.read_timeout.get())
     }
 
     async fn send(&self, buf: &[u8]) -> Result<()> {
         let len = self.socket.send(buf).await?;
         if len != buf.len() {
-            return Err(io::Error::new(
-                ErrorKind::WriteZero,
-                "datagram partially sent",
-            ));
+            return Err(Error::new(ErrorKind::WriteZero, "datagram partially sent"));
         }
         Ok(())
     }
@@ -101,13 +112,43 @@ impl AsyncDatagramSocket for UdpSocket {
         with_read_timeout(self.read_timeout()?, self.socket.recv(buf)).await
     }
 
-    async fn send_many(&self, _: impl Iterator<Item = &[u8]>) -> Result<()> {
-        todo!()
+    async fn send_many(&self, size: u16, frames: impl Iterator<Item = &[u8]>) -> Result<()> {
+        use std::cmp::Ordering;
+
+        let size = size as usize;
+        let max_segments = self.state.max_gso_segments();
+
+        if max_segments <= 1 {
+            for frame in frames {
+                self.send(frame).await?;
+            }
+            return Ok(());
+        }
+
+        let mut contents: Vec<u8> = Vec::new();
+
+        for frame in frames {
+            match frame.len().cmp(&size) {
+                Ordering::Greater => panic!("..."),
+                Ordering::Equal => contents.extend_from_slice(frame),
+                Ordering::Less => {
+                    contents.extend_from_slice(frame);
+                    self.send_transmit(Some(size), &contents).await?;
+                    contents.clear();
+                }
+            }
+        }
+
+        if !contents.is_empty() {
+            self.send_transmit(Some(size), &contents).await?;
+        }
+
+        Ok(())
     }
 
-    async fn recv_many(&self, out: &mut Vec<Box<[u8]>>, size: u16) -> Result<()> {
+    async fn recv_many(&self, size: u16, out: &mut Vec<Box<[u8]>>) -> Result<()> {
         with_read_timeout(self.read_timeout()?, async {
-            self.fill(size, out).await?;
+            self.read_vectored(size, out).await?;
             Ok(())
         })
         .await
@@ -121,7 +162,7 @@ struct Receiver {
 }
 
 impl Receiver {
-    fn read(
+    fn read_vectored(
         &mut self,
         state: &UdpSocketState,
         socket: UdpSockRef,
@@ -143,10 +184,12 @@ impl Receiver {
                 continue;
             }
 
-            let data = &buf[..meta.len];
+            let len = meta.len.min(buf.len());
+            let data = &buf[..len];
+            let stride = if meta.stride == 0 { len } else { meta.stride };
 
             if !data.is_empty() {
-                out.extend(data.chunks(meta.stride).map(Box::from));
+                out.extend(data.chunks(stride).map(Box::from));
             }
         }
 
