@@ -113,8 +113,6 @@ impl AsyncDatagramSocket for UdpSocket {
     }
 
     async fn send_many(&self, size: u16, frames: impl Iterator<Item = &[u8]>) -> Result<()> {
-        use std::cmp::Ordering;
-
         let size = size as usize;
         let max_segments = self.state.max_gso_segments();
 
@@ -125,27 +123,35 @@ impl AsyncDatagramSocket for UdpSocket {
             return Ok(());
         }
 
-        let mut contents: Vec<u8> = Vec::new();
+        let max_segments = max_segments.min(65_000 / size.max(1)).max(1);
+
+        let capacity = {
+            let (lower, upper) = frames.size_hint();
+            size * upper.unwrap_or(lower).clamp(1, max_segments)
+        };
+
+        let mut contents = Vec::with_capacity(capacity);
+        let mut count = 0;
 
         for frame in frames {
-            match frame.len().cmp(&size) {
-                Ordering::Greater => panic!("..."),
-                Ordering::Equal => contents.extend_from_slice(frame),
-                Ordering::Less => {
-                    let segment = if contents.is_empty() {
-                        None
-                    } else {
-                        Some(size)
-                    };
+            if frame.len() > size {
+                return Err(Error::new(
+                    ErrorKind::InvalidInput,
+                    "frame larger than segment size",
+                ));
+            }
+            contents.extend_from_slice(frame);
+            count += 1;
 
-                    contents.extend_from_slice(frame);
-                    self.send_transmit(segment, &contents).await?;
-                    contents.clear();
-                }
+            if frame.len() < size || count == max_segments {
+                let segment = (count > 1).then_some(size);
+                self.send_transmit(segment, &contents).await?;
+                contents.clear();
+                count = 0;
             }
         }
 
-        if !contents.is_empty() {
+        if count > 0 {
             self.send_transmit(Some(size), &contents).await?;
         }
 
