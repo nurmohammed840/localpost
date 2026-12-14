@@ -182,11 +182,11 @@ impl Receiver {
         size: u16,
         out: &mut Vec<Box<[u8]>>,
     ) -> Result<usize> {
-        let segment_size = state.gro_segments() * size as usize;
+        let gro_buffer_size = state.gro_segments() * size as usize;
 
-        self.buf.resize(segment_size * BATCH_SIZE, 0);
+        self.buf.resize(gro_buffer_size * BATCH_SIZE, 0);
 
-        let mut bufs = self.buf.chunks_mut(segment_size).map(IoSliceMut::new);
+        let mut bufs = self.buf.chunks_mut(gro_buffer_size).map(IoSliceMut::new);
         let mut bufs: [_; BATCH_SIZE] = array::from_fn(|_| bufs.next().unwrap());
 
         let count = state.recv(socket, &mut bufs, &mut *self.metas)?;
@@ -200,7 +200,9 @@ impl Receiver {
             let data = &buf[..len];
             let stride = if meta.stride == 0 { len } else { meta.stride };
 
-            if !data.is_empty() {
+            if data.is_empty() {
+                out.push(Box::default());
+            } else {
                 out.extend(data.chunks(stride).map(Box::from));
             }
         }
