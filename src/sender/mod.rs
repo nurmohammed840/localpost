@@ -31,7 +31,7 @@ pub struct FileSender<S> {
     last_seen: Instant,
     pub conn_timeout: Duration,
 
-    payload_size: u16,
+    frame_size: u16,
     pending_frames: Vec<Box<[u8]>>,
 }
 
@@ -44,7 +44,7 @@ where
         T: Seek + Read + Send + 'static,
     {
         Self {
-            payload_size: reader.payload_size(),
+            frame_size: reader.frame_size(),
             pending_frames: Vec::new(),
 
             reader: AsyncFrameReader::new(reader, 8 * 1024),
@@ -60,7 +60,7 @@ where
     async fn recv_frame(&mut self) -> std::io::Result<Box<[u8]>> {
         if self.pending_frames.is_empty() {
             self.socket
-                .recv_many(self.payload_size, &mut self.pending_frames)
+                .recv_many(self.frame_size, &mut self.pending_frames)
                 .await?;
         }
 
@@ -94,13 +94,21 @@ where
     }
 
     pub async fn init_send(&mut self, status: Arc<SendStatus>) -> Result<()> {
+        let mut frames = Vec::new();
+
         loop {
             for _ in 0..self.outgoing.remaining_capacity() {
                 let Some(data) = self.next_frame_to_send().await? else {
                     break;
                 };
+                frames.push(data);
+            }
 
-                self.socket.send(data.as_bytes()).await?;
+            self.socket
+                .send_many(self.frame_size, frames.iter().map(DataFrame::as_bytes))
+                .await?;
+
+            for data in frames.drain(..) {
                 self.outgoing.send(data);
                 status.inc_sent();
             }
