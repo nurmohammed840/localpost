@@ -27,6 +27,8 @@ impl TryFrom<std::net::UdpSocket> for UdpSocket {
     type Error = Error;
 
     fn try_from(socket: std::net::UdpSocket) -> Result<Self> {
+        let read_timeout = socket.read_timeout()?;
+
         socket.set_nonblocking(true)?;
 
         let state = UdpSocketState::new((&socket).into())?;
@@ -42,7 +44,7 @@ impl TryFrom<std::net::UdpSocket> for UdpSocket {
 
         Ok(Self {
             socket: nio::net::UdpSocket::from_std(socket)?,
-            read_timeout: Cell::new(None),
+            read_timeout: Cell::new(read_timeout),
             state,
             peer_addr: Cell::new(None),
             receiver: RefCell::default(),
@@ -240,4 +242,221 @@ fn check_frame(frame: &[u8], size: usize) -> Result<()> {
         return Err(invalid_input("frame larger than segment size"));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{net::UdpSocket as StdUdpSocket, thread};
+
+    const READ_TIMEOUT: Duration = Duration::from_secs(5);
+
+    fn pair() -> Result<(UdpSocket, StdUdpSocket)> {
+        let a = StdUdpSocket::bind("127.0.0.1:0").unwrap();
+        let b = StdUdpSocket::bind("127.0.0.1:0").unwrap();
+
+        a.connect(b.local_addr()?)?;
+        b.connect(a.local_addr()?)?;
+
+        let a = UdpSocket::try_from(a)?;
+
+        a.set_read_timeout(Some(READ_TIMEOUT))?;
+        b.set_read_timeout(Some(READ_TIMEOUT))?;
+
+        Ok((a, b))
+    }
+
+    fn connected_pair() -> Result<(UdpSocket, UdpSocket)> {
+        let (a, b) = pair()?;
+        let b = UdpSocket::try_from(b)?;
+        Ok((a, b))
+    }
+
+    async fn bind(addr: &str) -> Result<UdpSocket> {
+        let socket = UdpSocket::bind(addr).await?;
+        socket.set_read_timeout(Some(READ_TIMEOUT))?;
+        Ok(socket)
+    }
+
+    fn collect(peer: StdUdpSocket, n: usize) -> thread::JoinHandle<Vec<Box<[u8]>>> {
+        thread::spawn(move || {
+            let mut buf = vec![0u8; u16::MAX as usize];
+            (0..n)
+                .map(|_| {
+                    let len = peer
+                        .recv(&mut buf)
+                        .expect("peer timed out waiting for a datagram");
+
+                    buf[..len].into()
+                })
+                .collect()
+        })
+    }
+
+    fn frame(i: usize, len: usize) -> Vec<u8> {
+        vec![i as u8; len]
+    }
+
+    fn frames(lens: &[usize]) -> Vec<Vec<u8>> {
+        lens.iter()
+            .enumerate()
+            .map(|(i, &len)| frame(i, len))
+            .collect()
+    }
+
+    // async fn recv_n(sock: &UdpSocket, size: u16, n: usize) -> Result<Vec<Box<[u8]>>> {
+    //     let mut out = Vec::with_capacity(n);
+    //     while out.len() < n {
+    //         sock.recv_many(size, &mut out).await?;
+    //     }
+    //     Ok(out)
+    // }
+
+    async fn recv(sock: &UdpSocket, size: u16) -> Result<Vec<Box<[u8]>>> {
+        let mut out = Vec::new();
+        sock.recv_many(size, &mut out).await?;
+        Ok(out)
+    }
+
+    fn assert_datagrams(got: &[Box<[u8]>], want: &[&str]) {
+        assert_eq!(got.len(), want.len());
+
+        for (got, expected) in got.iter().zip(want) {
+            assert_eq!(&got[..], expected.as_bytes());
+        }
+    }
+
+    fn assert_frames(got: &[Box<[u8]>], want: &[Vec<u8>]) {
+        assert_eq!(got.len(), want.len());
+
+        for (got, expected) in got.iter().zip(want) {
+            assert_eq!(&got[..], *expected);
+        }
+    }
+
+    async fn assert_send_many_delivers(size: u16, frames: Vec<Vec<u8>>) -> Result<()> {
+        let (sock, peer) = pair()?;
+        let rx = collect(peer, frames.len());
+
+        sock.send_many(size, frames.iter().map(Vec::as_slice))
+            .await?;
+
+        assert_frames(&rx.join().unwrap(), &frames);
+        Ok(())
+    }
+
+    #[nio::test]
+    async fn read_timeout() -> Result<()> {
+        let (a, b) = connected_pair()?;
+        assert_eq!(a.read_timeout()?, b.read_timeout()?);
+        Ok(())
+    }
+
+    #[nio::test]
+    async fn unconnected_socket_reports_not_connected() -> Result<()> {
+        let sock = bind("127.0.0.1:0").await?;
+
+        assert_eq!(
+            sock.peer_addr().unwrap_err().kind(),
+            ErrorKind::NotConnected
+        );
+
+        let mut out = Vec::new();
+        let err = sock.recv_many(1500, &mut out).await.unwrap_err();
+        assert_eq!(err.kind(), ErrorKind::NotConnected);
+        assert!(out.is_empty());
+        Ok(())
+    }
+
+    #[nio::test]
+    async fn recv_from_connected_socket_only() -> Result<()> {
+        let (a, b) = connected_pair()?;
+
+        b.send(b"B").await?;
+        b.send(b"B").await?;
+
+        let c = StdUdpSocket::bind("127.0.0.1:0")?;
+        c.send_to(b"C", a.socket.local_addr()?)?;
+        c.send_to(b"C", a.socket.local_addr()?)?;
+
+        let out = recv(&a, 1500).await?;
+        assert_datagrams(&out, &["B", "B"]);
+        Ok(())
+    }
+
+    // ------------------------------ Send ------------------------------
+
+    #[nio::test]
+    async fn send_delivers_one_datagram() -> Result<()> {
+        let (sock, peer) = pair()?;
+        let rx = collect(peer, 1);
+
+        sock.send(b"hello").await?;
+        assert_datagrams(&rx.join().unwrap(), &["hello"]);
+
+        Ok(())
+    }
+
+    #[nio::test]
+    async fn plain_send_is_never_segmented() -> Result<()> {
+        let (sock, peer) = pair()?;
+
+        let big = frame(0, 3000);
+        let batch = frames(&[1000, 1000, 1000, 1000]);
+
+        let rx = collect(peer, 1 + batch.len() + 1);
+
+        sock.send(&big).await?;
+        sock.send_many(1000, batch.iter().map(Vec::as_slice))
+            .await?;
+        sock.send(&big).await?;
+
+        let mut want = vec![big.clone()];
+        want.extend(batch);
+        want.push(big);
+
+        assert_frames(&rx.join().unwrap(), &want);
+        Ok(())
+    }
+
+    // ------------------------------ Send Many ------------------------------
+
+    #[nio::test]
+    async fn send_many_full_frames_keep_their_boundaries() -> Result<()> {
+        assert_send_many_delivers(1200, frames(&[1200; 8])).await
+    }
+
+    #[nio::test]
+    async fn send_many_single_frame() -> Result<()> {
+        assert_send_many_delivers(1200, frames(&[1200])).await?;
+        assert_send_many_delivers(1200, frames(&[10])).await
+    }
+
+    #[nio::test]
+    async fn send_many_short_last_frame() -> Result<()> {
+        assert_send_many_delivers(1200, frames(&[1200, 1200, 1200, 1200, 1200, 300])).await
+    }
+
+    #[nio::test]
+    async fn send_many_short_frame_in_the_middle() -> Result<()> {
+        assert_send_many_delivers(1200, frames(&[1200, 1200, 300, 1200, 1200])).await?;
+        assert_send_many_delivers(1200, frames(&[10, 1200, 1200, 20, 30, 1200])).await
+    }
+
+    #[nio::test]
+    async fn send_many_more_frames_than_one_batch() -> Result<()> {
+        assert_send_many_delivers(100, frames(&[100; 200])).await?;
+
+        // 2 full batches of 64, plus a partial one ending in a short frame.
+        let mut lens = vec![100; 130];
+        lens.push(42);
+        assert_send_many_delivers(100, frames(&lens)).await
+    }
+
+    /// `65_000 / size == 1`, so batching is impossible and every frame goes
+    /// out through the plain `send` path.
+    #[nio::test]
+    async fn send_many_large_segments_fall_back_to_single_sends() -> Result<()> {
+        assert_send_many_delivers(40_000, frames(&[40_000, 40_000, 12_345])).await
+    }
 }
