@@ -8,10 +8,13 @@ use std::{
 
 use log::trace;
 use quinn_udp::{BATCH_SIZE, RecvMeta, Transmit, UdpSockRef, UdpSocketState};
-use socket2::SockRef;
 
 use crate::socket::{AsyncDatagramSocket, utils::with_read_timeout};
 
+/// A GSO/GRO-aware UDP socket.
+///
+/// The socket must be connected to a single peer before use. The kernel then
+/// filters incoming datagrams by source address, so no per-packet check is done here.
 pub struct UdpSocket {
     state: UdpSocketState,
     socket: nio::net::UdpSocket,
@@ -24,18 +27,18 @@ impl TryFrom<std::net::UdpSocket> for UdpSocket {
     type Error = Error;
 
     fn try_from(socket: std::net::UdpSocket) -> Result<Self> {
-        let s = SockRef::from(&socket);
-
-        s.set_send_buffer_size(16 * 1024 * 1024)?;
-        s.set_recv_buffer_size(32 * 1024 * 1024)?;
-
-        trace!(
-            "SNDBUF: {}; RCVBUF: {}",
-            s.send_buffer_size()?,
-            s.recv_buffer_size()?
-        );
+        socket.set_nonblocking(true)?;
 
         let state = UdpSocketState::new((&socket).into())?;
+
+        state.set_send_buffer_size((&socket).into(), 16 * 1024 * 1024)?;
+        state.set_recv_buffer_size((&socket).into(), 32 * 1024 * 1024)?;
+
+        trace!(
+            "SNDBUF: {:?}; RCVBUF: {:?}",
+            state.send_buffer_size((&socket).into()),
+            state.recv_buffer_size((&socket).into()),
+        );
 
         Ok(Self {
             socket: nio::net::UdpSocket::from_std(socket)?,
@@ -63,20 +66,24 @@ impl UdpSocket {
         }
     }
 
-    /// Waits until at least one datagram is queued.
+    /// Waits until at least one datagram has been appended to `out`.
+    ///
+    /// `size` must be at least as large as the largest datagram you expect;
+    /// larger datagrams are truncated by the kernel.
     async fn read_vectored(&self, size: u16, out: &mut Vec<Box<[u8]>>) -> Result<()> {
+        debug_assert!(size != 0);
+
+        // Require a connected socket so the kernel filters by peer.
+        self.peer_addr()?;
+
         let before = out.len();
 
         while out.len() == before {
             self.socket
                 .io_read(|udp| {
-                    self.receiver.borrow_mut().read_vectored(
-                        &self.state,
-                        udp.into(),
-                        self.peer_addr()?,
-                        size,
-                        out,
-                    )
+                    self.receiver
+                        .borrow_mut()
+                        .read_vectored(&self.state, udp.into(), size, out)
                 })
                 .await?;
         }
@@ -117,22 +124,27 @@ impl AsyncDatagramSocket for UdpSocket {
         Ok(())
     }
 
+    // TODO: plain `recv(2)`. On a GRO-enabled socket this can return several
+    // coalesced datagrams as one blob (and truncate the rest), so this is only
+    // correct if GRO is off for this socket.
     async fn recv(&self, buf: &mut [u8]) -> Result<usize> {
         with_read_timeout(self.read_timeout()?, self.socket.recv(buf)).await
     }
 
     async fn send_many(&self, size: u16, frames: impl Iterator<Item = &[u8]>) -> Result<()> {
-        let size = size as usize;
-        let max_segments = self.state.max_gso_segments();
+        debug_assert!(size != 0);
 
-        if max_segments <= 1 {
+        let size = size as usize;
+        let max_segments = self.state.max_gso_segments().min(65_000 / size).max(1);
+
+        // No GSO available (or segments too large to batch): send one by one.
+        if max_segments == 1 {
             for frame in frames {
+                check_frame(frame, size)?;
                 self.send(frame).await?;
             }
             return Ok(());
         }
-
-        let max_segments = max_segments.min(65_000 / size.max(1)).max(1);
 
         let capacity = {
             let (lower, upper) = frames.size_hint();
@@ -143,43 +155,47 @@ impl AsyncDatagramSocket for UdpSocket {
         let mut count = 0;
 
         for frame in frames {
-            if frame.len() > size {
-                return Err(Error::new(
-                    ErrorKind::InvalidInput,
-                    "frame larger than segment size",
-                ));
-            }
+            check_frame(frame, size)?;
+
             contents.extend_from_slice(frame);
             count += 1;
 
+            // GSO requires every segment but the last to be exactly `size` bytes,
+            // so a short frame always ends the current batch.
             if frame.len() < size || count == max_segments {
-                let segment = (count > 1).then_some(size);
-                self.send_transmit(segment, &contents).await?;
+                self.send_transmit((count > 1).then_some(size), &contents)
+                    .await?;
+
                 contents.clear();
                 count = 0;
             }
         }
 
         if count > 0 {
-            self.send_transmit(Some(size), &contents).await?;
+            self.send_transmit((count > 1).then_some(size), &contents)
+                .await?;
         }
 
         Ok(())
     }
 
     async fn recv_many(&self, size: u16, out: &mut Vec<Box<[u8]>>) -> Result<()> {
-        with_read_timeout(self.read_timeout()?, async {
-            self.read_vectored(size, out).await?;
-            Ok(())
-        })
-        .await
+        with_read_timeout(self.read_timeout()?, self.read_vectored(size, out)).await
     }
 }
 
-#[derive(Default)]
 struct Receiver {
     buf: Vec<u8>,
     metas: Box<[RecvMeta; BATCH_SIZE]>,
+}
+
+impl Default for Receiver {
+    fn default() -> Self {
+        Self {
+            buf: Vec::new(),
+            metas: Box::new(array::from_fn(|_| RecvMeta::default())),
+        }
+    }
 }
 
 impl Receiver {
@@ -187,7 +203,6 @@ impl Receiver {
         &mut self,
         state: &UdpSocketState,
         socket: UdpSockRef,
-        peer_addr: SocketAddr,
         size: u16,
         out: &mut Vec<Box<[u8]>>,
     ) -> Result<usize> {
@@ -201,10 +216,6 @@ impl Receiver {
         let count = state.recv(socket, &mut bufs, &mut *self.metas)?;
 
         for (buf, meta) in bufs.into_iter().zip(&self.metas).take(count) {
-            if meta.addr != peer_addr {
-                continue;
-            }
-
             let len = meta.len.min(buf.len());
             let data = &buf[..len];
             let stride = if meta.stride == 0 { len } else { meta.stride };
@@ -218,4 +229,15 @@ impl Receiver {
 
         Ok(count)
     }
+}
+
+fn invalid_input(msg: &'static str) -> Error {
+    Error::new(ErrorKind::InvalidInput, msg)
+}
+
+fn check_frame(frame: &[u8], size: usize) -> Result<()> {
+    if frame.len() > size {
+        return Err(invalid_input("frame larger than segment size"));
+    }
+    Ok(())
 }
