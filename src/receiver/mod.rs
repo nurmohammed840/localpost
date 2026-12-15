@@ -58,10 +58,10 @@ where
             .context("failed to send acknowledgement")
     }
 
-    pub async fn send_fin_frame(secket: S, frame: &[u8]) -> Result<()> {
-        let _ = secket.send(frame).await;
+    pub async fn send_fin_frame(socket: S, frame: &[u8]) -> Result<()> {
+        let _ = socket.send(frame).await;
 
-        let mut buf = [0; 4];
+        let mut frames = Vec::new();
         let deadline = Instant::now() + Duration::from_secs(3);
 
         loop {
@@ -69,9 +69,13 @@ where
             if remaining.is_zero() {
                 break Ok(());
             }
-            secket.set_read_timeout(Some(remaining))?;
-            secket.recv(&mut buf).await?;
-            secket.send(frame).await?;
+
+            socket.set_read_timeout(Some(remaining))?;
+            socket.recv_many(4, &mut frames).await?;
+
+            frames.clear();
+
+            socket.send(frame).await?;
         }
     }
 

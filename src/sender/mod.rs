@@ -31,7 +31,8 @@ pub struct FileSender<S> {
     last_seen: Instant,
     pub conn_timeout: Duration,
 
-    recv_buf: Vec<u8>,
+    payload_size: u16,
+    pending_frames: Vec<Box<[u8]>>,
 }
 
 impl<S> FileSender<S>
@@ -43,6 +44,9 @@ where
         T: Seek + Read + Send + 'static,
     {
         Self {
+            payload_size: reader.payload_size(),
+            pending_frames: Vec::new(),
+
             reader: AsyncFrameReader::new(reader, 8 * 1024),
             socket,
             lost_list: LostList::default(),
@@ -50,26 +54,35 @@ where
             outgoing: congestion::FlowControl::new(10),
             last_seen: Instant::now(),
             conn_timeout: Duration::from_secs(7),
-            recv_buf: vec![0; 1024],
         }
+    }
+
+    async fn recv_frame(&mut self) -> std::io::Result<Box<[u8]>> {
+        if self.pending_frames.is_empty() {
+            self.socket
+                .recv_many(self.payload_size, &mut self.pending_frames)
+                .await?;
+        }
+
+        Ok(self.pending_frames.remove(0))
     }
 
     async fn recv_ack(&mut self) -> Result<Option<AckFrame>> {
         let rto = self.rtt_estimator.rto();
         self.socket.set_read_timeout(Some(rto))?;
 
-        let len = match self.socket.recv(&mut self.recv_buf).await {
+        let frame = match self.recv_frame().await {
             Err(err) if matches!(err.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
                 return Ok(None);
             }
-            len => len,
+            data => data,
         }?;
 
-        let frame = &self.recv_buf[..len];
-        if FrameType::check(frame)?.is_some() {
+        if FrameType::check(&frame)?.is_some() {
             return Ok(None); // Ignore TransferID Signal
         }
-        AckFrame::try_from(frame).map(Some)
+
+        AckFrame::try_from(&*frame).map(Some)
     }
 
     async fn next_frame_to_send(&mut self) -> Result<Option<DataFrame>> {

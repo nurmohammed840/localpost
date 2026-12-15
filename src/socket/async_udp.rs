@@ -131,12 +131,6 @@ impl AsyncDatagramSocket for UdpSocket {
         Ok(())
     }
 
-    async fn recv(&self, _: &mut [u8]) -> Result<usize> {
-        // TODO: plain `recv(2)`. On a GRO-enabled socket this can return several
-        // coalesced datagrams as one blob (and truncate the rest)
-        unimplemented!()
-    }
-
     async fn send_many(&self, size: u16, frames: impl Iterator<Item = &[u8]>) -> Result<()> {
         debug_assert!(size != 0);
 
