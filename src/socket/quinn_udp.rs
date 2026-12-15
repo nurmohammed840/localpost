@@ -15,7 +15,7 @@ use crate::socket::{AsyncDatagramSocket, utils::with_read_timeout};
 pub struct UdpSocket {
     state: UdpSocketState,
     socket: nio::net::UdpSocket,
-    peer_addr: SocketAddr,
+    peer_addr: Cell<Option<SocketAddr>>,
     receiver: RefCell<Receiver>,
     read_timeout: Cell<Option<Duration>>,
 }
@@ -36,13 +36,12 @@ impl TryFrom<std::net::UdpSocket> for UdpSocket {
         );
 
         let state = UdpSocketState::new((&socket).into())?;
-        let peer_addr = socket.peer_addr()?;
 
         Ok(Self {
             socket: nio::net::UdpSocket::from_std(socket)?,
             read_timeout: Cell::new(None),
             state,
-            peer_addr,
+            peer_addr: Cell::new(None),
             receiver: RefCell::default(),
         })
     }
@@ -53,33 +52,43 @@ impl UdpSocket {
         Self::try_from(std::net::UdpSocket::bind(addr)?)
     }
 
+    pub fn peer_addr(&self) -> Result<SocketAddr> {
+        match self.peer_addr.get() {
+            Some(addr) => Ok(addr),
+            None => {
+                let addr = self.socket.peer_addr()?;
+                self.peer_addr.set(Some(addr));
+                Ok(addr)
+            }
+        }
+    }
+
     /// Waits until at least one datagram is queued.
     async fn read_vectored(&self, size: u16, out: &mut Vec<Box<[u8]>>) -> Result<()> {
-        loop {
-            let count = self
-                .socket
+        let before = out.len();
+
+        while out.len() == before {
+            self.socket
                 .io_read(|udp| {
                     self.receiver.borrow_mut().read_vectored(
                         &self.state,
                         udp.into(),
-                        self.peer_addr,
+                        self.peer_addr()?,
                         size,
                         out,
                     )
                 })
                 .await?;
-
-            if count != 0 {
-                break Ok(());
-            }
         }
+
+        Ok(())
     }
 
     async fn send_transmit(&self, segment_size: Option<usize>, contents: &[u8]) -> Result<()> {
         let transmit = Transmit {
             segment_size,
             contents,
-            destination: self.peer_addr,
+            destination: self.peer_addr()?,
             ecn: None,
             src_ip: None,
         };
