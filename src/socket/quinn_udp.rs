@@ -117,6 +117,7 @@ impl AsyncDatagramSocket for UdpSocket {
     }
 
     async fn send(&self, buf: &[u8]) -> Result<()> {
+        //  self.send_transmit(None, buf).await
         let len = self.socket.send(buf).await?;
         if len != buf.len() {
             return Err(Error::new(ErrorKind::WriteZero, "datagram partially sent"));
@@ -124,11 +125,10 @@ impl AsyncDatagramSocket for UdpSocket {
         Ok(())
     }
 
-    // TODO: plain `recv(2)`. On a GRO-enabled socket this can return several
-    // coalesced datagrams as one blob (and truncate the rest), so this is only
-    // correct if GRO is off for this socket.
-    async fn recv(&self, buf: &mut [u8]) -> Result<usize> {
-        with_read_timeout(self.read_timeout()?, self.socket.recv(buf)).await
+    async fn recv(&self, _: &mut [u8]) -> Result<usize> {
+        // TODO: plain `recv(2)`. On a GRO-enabled socket this can return several
+        // coalesced datagrams as one blob (and truncate the rest)
+        unimplemented!()
     }
 
     async fn send_many(&self, size: u16, frames: impl Iterator<Item = &[u8]>) -> Result<()> {
