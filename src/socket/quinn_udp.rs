@@ -252,8 +252,8 @@ mod tests {
     const READ_TIMEOUT: Duration = Duration::from_secs(5);
 
     fn pair() -> Result<(UdpSocket, StdUdpSocket)> {
-        let a = StdUdpSocket::bind("127.0.0.1:0").unwrap();
-        let b = StdUdpSocket::bind("127.0.0.1:0").unwrap();
+        let a = StdUdpSocket::bind("127.0.0.1:0")?;
+        let b = StdUdpSocket::bind("127.0.0.1:0")?;
 
         a.connect(b.local_addr()?)?;
         b.connect(a.local_addr()?)?;
@@ -304,17 +304,11 @@ mod tests {
             .collect()
     }
 
-    // async fn recv_n(sock: &UdpSocket, size: u16, n: usize) -> Result<Vec<Box<[u8]>>> {
-    //     let mut out = Vec::with_capacity(n);
-    //     while out.len() < n {
-    //         sock.recv_many(size, &mut out).await?;
-    //     }
-    //     Ok(out)
-    // }
-
-    async fn recv(sock: &UdpSocket, size: u16) -> Result<Vec<Box<[u8]>>> {
-        let mut out = Vec::new();
-        sock.recv_many(size, &mut out).await?;
+    async fn recv_n(sock: &UdpSocket, size: u16, n: usize) -> Result<Vec<Box<[u8]>>> {
+        let mut out = Vec::with_capacity(n);
+        while out.len() < n {
+            sock.recv_many(size, &mut out).await?;
+        }
         Ok(out)
     }
 
@@ -365,22 +359,6 @@ mod tests {
         let err = sock.recv_many(1500, &mut out).await.unwrap_err();
         assert_eq!(err.kind(), ErrorKind::NotConnected);
         assert!(out.is_empty());
-        Ok(())
-    }
-
-    #[nio::test]
-    async fn recv_from_connected_socket_only() -> Result<()> {
-        let (a, b) = connected_pair()?;
-
-        b.send(b"B").await?;
-        b.send(b"B").await?;
-
-        let c = StdUdpSocket::bind("127.0.0.1:0")?;
-        c.send_to(b"C", a.socket.local_addr()?)?;
-        c.send_to(b"C", a.socket.local_addr()?)?;
-
-        let out = recv(&a, 1500).await?;
-        assert_datagrams(&out, &["B", "B"]);
         Ok(())
     }
 
@@ -458,5 +436,111 @@ mod tests {
     #[nio::test]
     async fn send_many_large_segments_fall_back_to_single_sends() -> Result<()> {
         assert_send_many_delivers(40_000, frames(&[40_000, 40_000, 12_345])).await
+    }
+
+    #[nio::test]
+    async fn send_many_rejects_frames_larger_than_the_segment_size() -> Result<()> {
+        let (sock, _peer) = pair()?;
+
+        let bad = frames(&[1200, 1201]);
+        let err = sock
+            .send_many(1200, bad.iter().map(Vec::as_slice))
+            .await
+            .unwrap_err();
+
+        assert_eq!(err.kind(), ErrorKind::InvalidInput);
+        Ok(())
+    }
+
+    // ------------------------------ Recv Many ------------------------------
+
+    #[nio::test]
+    async fn recv_many_returns_datagrams_in_order() -> Result<()> {
+        let (sock, peer) = pair()?;
+        let sent = frames(&[100, 1, 1500, 700]);
+
+        for frame in &sent {
+            peer.send(frame)?;
+        }
+
+        let got = recv_n(&sock, 1500, sent.len()).await?;
+        assert_frames(&got, &sent);
+        Ok(())
+    }
+
+    #[nio::test]
+    async fn recv_many_splits_equal_sized_datagrams() -> Result<()> {
+        let (sock, peer) = pair()?;
+
+        let sent = frames(&[1200; 12]);
+
+        for frame in &sent {
+            peer.send(frame)?;
+        }
+
+        let got = recv_n(&sock, 1500, sent.len()).await?;
+        assert_frames(&got, &sent);
+        Ok(())
+    }
+
+    #[nio::test]
+    async fn recv_many_yields_empty_datagrams() -> Result<()> {
+        let (sock, peer) = pair()?;
+
+        peer.send(&[])?;
+
+        let got = recv_n(&sock, 1500, 1).await?;
+        assert_eq!(got.len(), 1);
+        assert!(got[0].is_empty());
+        Ok(())
+    }
+
+    #[nio::test]
+    async fn recv_from_connected_socket_only() -> Result<()> {
+        let (a, b) = connected_pair()?;
+
+        b.send(b"B").await?;
+        b.send(b"B").await?;
+
+        let c = StdUdpSocket::bind("127.0.0.1:0")?;
+        c.send_to(b"C", a.socket.local_addr()?)?;
+        c.send_to(b"C", a.socket.local_addr()?)?;
+
+        let out = recv_n(&a, 1500, 2).await?;
+        assert_datagrams(&out, &["B", "B"]);
+
+        a.set_read_timeout(Some(Duration::from_secs(1)))?;
+        let mut more = Vec::new();
+        assert!(a.recv_many(1500, &mut more).await.is_err());
+        assert!(more.is_empty());
+        Ok(())
+    }
+
+    #[nio::test]
+    async fn recv_many_times_out() -> Result<()> {
+        let (sock, _) = pair()?;
+        sock.set_read_timeout(Some(Duration::from_secs(1)))?;
+
+        let mut out = Vec::new();
+        let err = sock.recv_many(1500, &mut out).await.unwrap_err();
+
+        assert_eq!(err.kind(), ErrorKind::TimedOut);
+        assert!(out.is_empty());
+        Ok(())
+    }
+
+    #[nio::test]
+    async fn send_many_to_recv_many_roundtrip() -> Result<()> {
+        let (a, b) = connected_pair()?;
+
+        let mut lens = vec![1200; 40];
+        lens.push(300);
+        let sent = frames(&lens);
+
+        a.send_many(1200, sent.iter().map(Vec::as_slice)).await?;
+
+        let got = recv_n(&b, 1200, sent.len()).await?;
+        assert_frames(&got, &sent);
+        Ok(())
     }
 }
