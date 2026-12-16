@@ -8,7 +8,7 @@ use crate::{
     protocol::{AckFrame, DataFrame, DataFrameLike, FileInfo, FrameType},
     socket::AsyncDatagramSocket as DatagramSocket,
 };
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use std::{
     io::{Seek, Write},
     sync::Arc,
@@ -51,8 +51,14 @@ where
     }
 
     async fn send_ack(&self, ack: AckFrame) -> Result<()> {
+        let bytes = ack.to_bytes();
+
+        if bytes.len() > self.frame_size.into() {
+            bail!("ack exceeds frame size");
+        }
+
         self.socket
-            .send(&ack.to_bytes())
+            .send(&bytes)
             .await
             .or_else(|err| self.bitset.is_full().ok_or(err))
             .context("failed to send acknowledgement")
