@@ -80,8 +80,8 @@ impl FlowControl {
         }
     }
 
-    pub fn mark_as_complete(&mut self, ack: AckFrame) -> Option<Instant> {
-        let mut filter = AckFilter::new(&ack);
+    pub fn mark_as_complete(&mut self, ack: &AckFrame) -> Option<Instant> {
+        let mut filter = AckFilter::new(ack);
 
         self.in_flight.retain(|p| filter.retain(p));
         self.queued_in_flight.retain(|p| filter.retain(p));
@@ -189,8 +189,8 @@ impl LostList {
         self.set.is_empty()
     }
 
-    pub fn mark_as_complete(&mut self, ack: &AckFrame) -> Option<Instant> {
-        let mut filter = AckFilter::new(ack);
+    pub fn mark_as_complete(&mut self, ack: AckFrame) -> Option<Instant> {
+        let mut filter = AckFilter::new(&ack);
         self.set.retain(|p| filter.retain(p));
         filter.rtt
     }
@@ -216,7 +216,7 @@ mod tests {
             let mut bitset = vec![0u8; idx + 1];
             bitset[idx] = 1 << (no % 8);
 
-            self.mark_as_complete(AckFrame {
+            self.mark_as_complete(&AckFrame {
                 cumulative: 0,
                 bitset: bitset.into(),
             });
